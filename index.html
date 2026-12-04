@@ -61,6 +61,15 @@
   #palette button.sel{border-color:#ffd84a;background:#222}
   canvas{touch-action:none}
 
+  #menu{margin-bottom:12px}
+  #menuTitle{color:#ffd84a;margin-bottom:8px}
+  #menuBtns{display:flex;flex-direction:column;gap:8px}
+  #menuBtns button{text-align:left;font-size:16px}
+  #menuBtns button:disabled{opacity:.45}
+  .row{display:flex;gap:8px;margin-top:10px}
+  .row button{flex:1;font-size:14px}
+  .row button:disabled{opacity:.45}
+
   /* 戰鬥 */
   .bscene{height:200px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;background:radial-gradient(#223 0,#000 75%)}
   .bscene.shake{animation:shake .4s}
@@ -120,6 +129,7 @@
       <button id="bToggle">🔨 建造模式</button>
       <div id="palette" class="hide"></div>
     </div>
+    <div id="menu" class="win hide"><div id="menuTitle"></div><div id="menuBtns"></div></div>
     <div class="ctrl">
       <div class="side">
         <button id="back">← 換勇者</button>
@@ -145,6 +155,7 @@
       <div id="bq"></div>
       <div class="tbar" id="tbar"><i id="tfill"></i></div>
       <div class="opts" id="bopts"></div>
+      <div class="row"><button id="usePotion"></button><button id="useElixir"></button></div>
       <button id="flee">🏃 逃跑</button>
     </div>
   </div>
@@ -183,15 +194,18 @@ const VMAP=[
 "TTTTTTTGTTTTTTT"];
 // w×h：佔用格數（寬×高）；sz：表情符號大小
 const BTYPES={
-  tree:{e:"🌳",n:"大樹",cost:3,w:1,h:1,sz:28},
-  flower:{e:"🌷",n:"花園",cost:4,w:1,h:1,sz:26,walk:true},
-  hut:{e:"🛖",n:"木屋",cost:8,w:1,h:1,sz:28},
-  house:{e:"🏠",n:"民宅",cost:14,w:2,h:2,sz:54},
-  shop:{e:"🏪",n:"商店",cost:20,w:2,h:2,sz:54},
-  fountain:{e:"⛲",n:"噴泉",cost:22,w:2,h:2,sz:54},
-  inn:{e:"🏨",n:"旅館",cost:28,w:2,h:2,sz:56,walk:true,heal:true},
-  tower:{e:"🗼",n:"高塔",cost:30,w:1,h:2,sz:46},
-  castle:{e:"🏰",n:"城堡",cost:60,w:3,h:3,sz:86}
+  tree:{e:"🌳",n:"大樹",cost:3,w:1,h:1,sz:28,desc:"裝飾用，讓村莊更漂亮。"},
+  flower:{e:"🌷",n:"花園",cost:4,w:1,h:1,sz:26,walk:true,desc:"裝飾用，可以踩過去。"},
+  hut:{e:"🛖",n:"木屋",cost:8,w:1,h:1,sz:28,desc:"裝飾用的小木屋。"},
+  house:{e:"🏠",n:"民宅",cost:14,w:2,h:2,sz:54,desc:"每間民宅最大 HP +2（最多算 5 間）。"},
+  shop:{e:"🏪",n:"商店",cost:20,w:2,h:2,sz:54,walk:true,desc:"走進去可以買補血藥。"},
+  fountain:{e:"⛲",n:"噴泉",cost:22,w:2,h:2,sz:54,desc:"每場戰鬥勝利後回復 3 點 HP。"},
+  inn:{e:"🏨",n:"旅館",cost:28,w:2,h:2,sz:56,walk:true,heal:true,desc:"走進去恢復全部 HP。"},
+  farm:{e:"🌾",n:"農場",cost:30,w:2,h:2,sz:54,walk:true,income:{amt:3,every:30,cap:10},desc:"每 30 秒產 3 金幣，最多存 10 次。走進去或點一下收成。"},
+  bank:{e:"🏦",n:"銀行",cost:90,w:2,h:2,sz:54,walk:true,income:{amt:12,every:60,cap:10},desc:"每 60 秒產 12 金幣，最多存 10 次。走進去或點一下收成。"},
+  dojo:{e:"🏯",n:"道場",cost:50,w:2,h:2,sz:54,walk:true,desc:"解鎖「困難」難度：題目更難、怪物更強，獎勵 ×1.5。走進去選難度。"},
+  tower:{e:"🗼",n:"魔王塔",cost:80,w:1,h:2,sz:46,walk:true,desc:"解鎖「地獄」難度：獎勵 ×2。走進去選難度。"},
+  castle:{e:"🏰",n:"城堡",cost:60,w:3,h:3,sz:86,desc:"戰鬥獲得的金幣 +25%。"}
 };
 // 這個位置放得下嗎？（範圍內、都是草地、不與其他建築重疊、不壓到勇者）
 function fits(b,list,hero){
@@ -218,6 +232,29 @@ function fixVillage(ch){
   }
   ch.village=ok;
 }
+// 建築效果與難度
+const has=(c,t)=>c.village.some(b=>b.t===t);
+const TIERS=[null,{n:"普通",hp:1,dmg:1,rw:1},{n:"困難",hp:1.5,dmg:1.3,rw:1.5},{n:"地獄",hp:2,dmg:1.6,rw:2}];
+const tierUnlocked=(c,t)=>t===1||(t===2&&has(c,"dojo"))||(t===3&&has(c,"tower"));
+const tierOf=c=>tierUnlocked(c,c.tier||1)?(c.tier||1):1;
+function pending(b){
+  const inc=BTYPES[b.t].income;if(!inc)return 0;
+  if(!b.last)b.last=Date.now();
+  return Math.min(inc.cap,Math.floor((Date.now()-b.last)/(inc.every*1000)))*inc.amt;
+}
+function collect(c,b){
+  const inc=BTYPES[b.t].income,n=Math.min(inc.cap,Math.floor((Date.now()-(b.last||Date.now()))/(inc.every*1000)));
+  if(!n)return 0;
+  c.gold+=n*inc.amt;b.last=n>=inc.cap?Date.now():b.last+n*inc.every*1000;
+  return n*inc.amt;
+}
+function bonusText(c){
+  const p=[],h=Math.min(5,c.village.filter(b=>b.t==="house").length);
+  if(h)p.push(`最大 HP +${h*2}`);
+  if(has(c,"castle"))p.push("金幣 +25%");
+  if(has(c,"fountain"))p.push("戰後回復 3 HP");
+  return p.length?`村莊加成：${p.join("、")}。`:"";
+}
 const uid=()=>Date.now()+Math.floor(Math.random()*1e6);
 function defaultVillage(){
   return [["inn",2,6],["house",2,2],["house",2,10],["tree",1,1],["tree",1,13],["tree",8,2],["tree",8,12],["flower",5,4],["flower",5,10]]
@@ -225,7 +262,7 @@ function defaultVillage(){
 }
 const walkable=ch=>ch!=="T"&&ch!=="W";
 const need=l=>10+l*8;
-const maxHP=l=>20+l*6;
+const maxHP=(l,c=me())=>20+l*6+(c?2*Math.min(5,c.village.filter(b=>b.t==="house").length):0);
 function lvInfo(exp){let lv=1;while(exp>=need(lv)){exp-=need(lv);lv++}return{lv,cur:exp,need:need(lv)}}
 
 const $=id=>document.getElementById(id);
@@ -233,7 +270,7 @@ const rnd=(a,b)=>Math.floor(Math.random()*(b-a+1))+a;
 const esc=s=>s.replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 let db;try{db=JSON.parse(localStorage.getItem("mathHero"))}catch(e){}
 db=db||{chars:[],sel:null,mute:false};
-db.chars.forEach(c=>{c.exp=c.exp||0;c.kills=c.kills||0;c.cleared=c.cleared||{};if(c.gold===undefined)c.gold=20;if(!c.village)c.village=defaultVillage();fixVillage(c)});
+db.chars.forEach(c=>{c.exp=c.exp||0;c.kills=c.kills||0;c.cleared=c.cleared||{};if(c.gold===undefined)c.gold=20;if(!c.village)c.village=defaultVillage();if(c.potions===undefined)c.potions=2;if(c.elixirs===undefined)c.elixirs=0;c.tier=c.tier||1;fixVillage(c)});
 const save=()=>{try{localStorage.setItem("mathHero",JSON.stringify(db))}catch(e){}};
 const me=()=>db.chars.find(c=>c.id===db.sel);
 let avatar=AVATARS[0];
@@ -303,7 +340,7 @@ $("add").onclick=()=>{
   const n=$("name").value.trim();
   if(!n)return alert("請先輸入名字喔！");
   if(db.chars.some(c=>c.name===n))return alert("這個名字已經有囉！");
-  const c={id:Date.now(),name:n,avatar,exp:0,kills:0,cleared:{},gold:20,village:defaultVillage()};
+  const c={id:Date.now(),name:n,avatar,exp:0,kills:0,cleared:{},gold:20,village:defaultVillage(),potions:2,elixirs:0,tier:1};
   db.chars.push(c);db.sel=c.id;$("name").value="";$("addBox").open=false;save();render();
 };
 $("chars").onclick=e=>{
@@ -321,13 +358,13 @@ $("chars").onclick=e=>{
 
 /* ================= 世界地圖 ================= */
 const cv=$("cv"),ctx=cv.getContext("2d");
-let P={r:8,c:5},mv=null,busy=false,worldOn=false,hp=0,grace=3,area="world";
+let P={r:8,c:5},mv=null,busy=false,worldOn=false,hp=0,grace=3,area="world",lastB=null;
 let dirKey=null,dirPad=null;
 const DIRS={up:[-1,0],down:[1,0],left:[0,-1],right:[0,1]};
 
 function updateStatus(el){
   const c=me(),i=lvInfo(c.exp);
-  el.innerHTML=`<span>${c.avatar} ${esc(c.name)}</span><span>Lv <b>${i.lv}</b></span><span>HP <b>${hp}/${maxHP(i.lv)}</b></span><span>EXP <b>${i.cur}/${i.need}</b></span><span>城 <b>${MODES.filter(m=>c.cleared[m]).length}/3</b></span><span>💰 <b>${c.gold}</b></span>`;
+  el.innerHTML=`<span>${c.avatar} ${esc(c.name)}</span><span>Lv <b>${i.lv}</b></span><span>HP <b>${hp}/${maxHP(i.lv)}</b></span><span>EXP <b>${i.cur}/${i.need}</b></span><span>城 <b>${MODES.filter(m=>c.cleared[m]).length}/3</b></span><span>難度 <b>${TIERS[tierOf(c)].n}</b></span><span>💰 <b>${c.gold}</b></span>`;
 }
 function enterWorld(){
   const c=me();
@@ -365,7 +402,7 @@ function loop(now){
   requestAnimationFrame(loop);
 }
 const hash=(r,c)=>(r*73856093^c*19349663)>>>0;
-function emoji(e,x,y,s){ctx.font=`${s}px serif`;ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText(e,x,y)}
+function emoji(e,x,y,s){ctx.fillStyle="#000";ctx.font=`${s}px serif`;ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText(e,x,y)}
 function drawB(t,r,c,noPad){
   const T=BTYPES[t];
   if(!noPad&&(T.w>1||T.h>1)){ctx.fillStyle="rgba(0,0,0,.12)";ctx.fillRect(c*TS+1,r*TS+1,T.w*TS-2,T.h*TS-2)}
@@ -394,6 +431,9 @@ function draw(now){
   if(area==="village")for(const b of c.village){
     if(drag&&drag.b===b)continue;
     drawB(b.t,b.r,b.c);
+  }
+  if(area==="village"&&!buildMode)for(const b of c.village){   // 有金幣可收的建築會跳出 💰
+    if(pending(b)>0){const T=BTYPES[b.t];emoji("💰",(b.c+T.w/2)*TS,b.r*TS+2+Math.sin(now/180+b.r+b.c)*4,22)}
   }
   // 標籤
   ctx.font="bold 11px sans-serif";ctx.textAlign="center";ctx.lineWidth=3;ctx.strokeStyle="#000";ctx.fillStyle="#fff";
@@ -431,6 +471,10 @@ dpad.addEventListener("contextmenu",e=>e.preventDefault());
 const tileOf=e=>{const r=cv.getBoundingClientRect();return{r:Math.floor((e.clientY-r.top)/r.height*ROWS),c:Math.floor((e.clientX-r.left)/r.width*COLS)}};
 cv.addEventListener("pointerdown",e=>{
   if(buildMode){buildDown(e);return}
+  if(area==="village"&&!busy){
+    const t=tileOf(e),cc=me(),b=cc.village.find(x=>covers(x,t.r,t.c));
+    if(b&&pending(b)>0){const g=collect(cc,b);sfx.heal();save();updateStatus($("wStatus"));flash(`收成了 ${g} 金幣！💰`);return}
+  }
   const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*COLS-P.c-.5,y=(e.clientY-r.top)/r.height*ROWS-P.r-.5;
   dirPad=Math.abs(x)>Math.abs(y)?(x>0?"right":"left"):(y>0?"down":"up");
 });
@@ -445,19 +489,28 @@ async function arrive(){
   const ch=baseMap()[P.r][P.c],c=me(),W=$("wMsg");
   if(area==="village"){
     if(ch==="G"){
-      busy=true;setBuild(false);area="world";$("vbar").classList.add("hide");P={r:6,c:5};
+      busy=true;setBuild(false);area="world";lastB=null;$("vbar").classList.add("hide");P={r:6,c:5};
       await say(W,"離開了村莊。",300);W.textContent="繼續冒險吧！";busy=false;grace=3;return;
     }
     const b=bAt(P.r,P.c);
-    if(b&&BTYPES[b.t].heal){
+    if(b===lastB)return;
+    lastB=b||null;
+    if(!b)return;
+    const T=BTYPES[b.t];
+    if(T.heal){
       const m=maxHP(lvInfo(c.exp).lv);
       if(hp<m){busy=true;await say(W,"旅館老闆：歡迎光臨！好好休息吧。",400);hp=m;sfx.heal();updateStatus($("wStatus"));await say(W,"HP 完全恢復了！",500);W.textContent="";busy=false}
-    }
+    }else if(T.income){
+      const g=collect(c,b);
+      if(g){sfx.heal();save();updateStatus($("wStatus"));flash(`收成了 ${g} 金幣！💰`)}
+      else flash(`${T.n}：還沒有產出，過一會兒再來。`);
+    }else if(b.t==="shop"){busy=true;await shopMenu();busy=false}
+    else if(b.t==="dojo"||b.t==="tower"){busy=true;await tierMenu();busy=false}
     return;
   }
   if(ch==="V"){
-    busy=true;area="village";P={r:9,c:7};$("vbar").classList.remove("hide");
-    await say(W,c.seenVillage?"歡迎回到村莊！":"歡迎來到村莊！走進旅館可以恢復 HP，按「🔨 建造模式」可以用金幣蓋房子、搬家！",c.seenVillage?300:900);
+    busy=true;area="village";lastB=null;P={r:9,c:7};$("vbar").classList.remove("hide");
+    await say(W,c.seenVillage?`歡迎回到村莊！${bonusText(c)}`:"歡迎來到村莊！走進旅館可以恢復 HP，按「🔨 建造模式」可以用金幣蓋房子、搬家！",c.seenVillage?300:900);
     c.seenVillage=true;save();W.textContent="";busy=false;return;
   }
   if(CASTLE_CH[ch]){
@@ -498,7 +551,7 @@ $("bToggle").onclick=()=>{
 $("palette").onclick=e=>{
   const b=e.target.closest("button");if(!b)return;
   tool=b.dataset.t;renderPalette();
-  flash(BTYPES[tool]?`${BTYPES[tool].n}（${BTYPES[tool].cost}💰，佔 ${BTYPES[tool].w}×${BTYPES[tool].h} 格）：點空草地蓋下去。`:tool==="del"?"拆除：點一棟建築把它拆掉，退回一半金幣。":"搬移：按住建築拖到新的位置再放開。");
+  flash(BTYPES[tool]?`${BTYPES[tool].n}（${BTYPES[tool].cost}💰，佔 ${BTYPES[tool].w}×${BTYPES[tool].h} 格）：點空草地蓋下去。${BTYPES[tool].desc}`:tool==="del"?"拆除：點一棟建築把它拆掉，退回一半金幣。":"搬移：按住建築拖到新的位置再放開。");
 };
 function buildDown(e){
   const t=tileOf(e),c=me();
@@ -514,7 +567,7 @@ function buildDown(e){
     const ar=t.r-Math.floor((bt.h-1)/2),ac=t.c-Math.floor((bt.w-1)/2);
     if(!canPlace(tool,ar,ac))return flash(`這裡放不下${bt.n}（需要 ${bt.w}×${bt.h} 的空草地）。`);
     if(c.gold<bt.cost)return flash(`金幣不夠！${bt.n}要 ${bt.cost} 金幣，打怪可以賺更多。`);
-    c.gold-=bt.cost;c.village.push({id:uid(),t:tool,r:ar,c:ac});
+    c.gold-=bt.cost;c.village.push({id:uid(),t:tool,r:ar,c:ac,last:Date.now()});
     sfx.heal();save();updateStatus($("wStatus"));flash(`蓋好了${bt.n}！`);
   }
 }
@@ -525,15 +578,69 @@ function buildUp(commit){
   else flash("那裡不能放，建築回到原來的位置。");
 }
 
+/* ================= 建築功能：選單 / 商店 / 難度 / 道具 ================= */
+function openMenu(title,build){
+  return new Promise(res=>{
+    const box=$("menu"),btns=$("menuBtns");
+    box.classList.remove("hide");
+    const draw=()=>{
+      $("menuTitle").textContent=title();btns.innerHTML="";
+      build().forEach(it=>{
+        const b=document.createElement("button");
+        b.textContent=it.label;b.disabled=!!it.disabled;
+        b.onclick=()=>{it.fn();draw()};btns.appendChild(b);
+      });
+      const x=document.createElement("button");x.textContent="離開";
+      x.onclick=()=>{box.classList.add("hide");res()};btns.appendChild(x);
+    };
+    draw();
+  });
+}
+async function shopMenu(){
+  const c=me();
+  const buy=(k,price)=>{c.gold-=price;c[k]++;sfx.heal();save();updateStatus($("wStatus"))};
+  await openMenu(()=>`🏪 商店　💰 ${c.gold}`,()=>[
+    {label:`🧪 補血藥（回復 20 HP）　8💰　持有 ${c.potions}`,disabled:c.gold<8||c.potions>=9,fn:()=>buy("potions",8)},
+    {label:`🍶 全回復藥　18💰　持有 ${c.elixirs}`,disabled:c.gold<18||c.elixirs>=9,fn:()=>buy("elixirs",18)}
+  ]);
+}
+async function tierMenu(){
+  const c=me();
+  await openMenu(()=>"⚔️ 選擇挑戰難度（題目更難、怪物更強、獎勵更多）",()=>[1,2,3].map(t=>{
+    const T=TIERS[t],ok=tierUnlocked(c,t);
+    return{label:`${tierOf(c)===t?"▶ ":""}${T.n}　獎勵 ×${T.rw}${ok?"":"　🔒 需要"+(t===2?"道場":"魔王塔")}`,disabled:!ok,fn:()=>{c.tier=t;save();updateStatus($("wStatus"))}};
+  }));
+}
+let asking=false,curTier=1;
+function setItems(){
+  const c=me(),full=hp>=maxHP(lvInfo(c.exp).lv);
+  $("usePotion").textContent=`🧪 補血藥 x${c.potions}`;$("useElixir").textContent=`🍶 全回復 x${c.elixirs}`;
+  $("usePotion").disabled=!asking||c.potions<=0||full;
+  $("useElixir").disabled=!asking||c.elixirs<=0||full;
+}
+function useItem(k){
+  const c=me(),m=maxHP(lvInfo(c.exp).lv);
+  if(!asking||c[k]<=0||hp>=m)return;
+  c[k]--;hp=k==="potions"?Math.min(m,hp+20):m;
+  sfx.heal();save();updateStatus($("bStatus"));setItems();
+  $("bMsg").textContent=`${c.name}使用了${k==="potions"?"補血藥":"全回復藥"}，HP 回復了！`;
+}
+$("usePotion").onclick=()=>useItem("potions");
+$("useElixir").onclick=()=>useItem("elixirs");
+
 /* ================= 戰鬥 ================= */
-function makeQ(mode){
+function makeQ(mode,tier=1){
   let a,b,ans,text;
-  if(mode==="add"){a=rnd(5,60);b=rnd(5,60);ans=a+b;text=`${a} + ${b}`}
-  else if(mode==="sub"){a=rnd(20,99);b=rnd(1,a-1);ans=a-b;text=`${a} − ${b}`}
-  else{a=rnd(2,9);b=rnd(2,9);ans=a*b;text=`${a} × ${b}`}
+  const spread=[10,15,30][tier-1];
+  if(mode==="add"){const[lo,hi]=[[5,60],[20,150],[50,500]][tier-1];a=rnd(lo,hi);b=rnd(lo,hi);ans=a+b;text=`${a} + ${b}`}
+  else if(mode==="sub"){const[lo,hi]=[[20,99],[50,250],[100,999]][tier-1];a=rnd(lo,hi);b=rnd(1,a-1);ans=a-b;text=`${a} − ${b}`}
+  else{
+    if(tier===1){a=rnd(2,9);b=rnd(2,9)}else if(tier===2){a=rnd(2,12);b=rnd(2,12)}else{a=rnd(11,25);b=rnd(2,9)}
+    ans=a*b;text=`${a} × ${b}`;
+  }
   const s=new Set([ans]);
   while(s.size<4){
-    const d=mode==="mul"?[a*(b+rnd(-2,2)),(a+rnd(-2,2))*b,ans+rnd(-6,6)][rnd(0,2)]:ans+rnd(-10,10);
+    const d=mode==="mul"?[a*(b+rnd(-2,2)),(a+rnd(-2,2))*b,ans+rnd(-6,6)][rnd(0,2)]:ans+rnd(-spread,spread);
     if(d>0)s.add(d);
   }
   return{text,ans,opts:[...s].sort(()=>Math.random()-.5)};
@@ -541,12 +648,12 @@ function makeQ(mode){
 let timer,tLeft;
 function ask(mode){
   return new Promise(res=>{
-    const q=makeQ(mode);tLeft=TIME;
+    const q=makeQ(mode,curTier);tLeft=TIME;
     $("bq").textContent=q.text+" = ?";
     $("bopts").innerHTML=q.opts.map(o=>`<button data-v="${o}">${o}</button>`).join("");
-    $("flee").disabled=false;tick();
+    $("flee").disabled=false;asking=true;setItems();tick();
     clearInterval(timer);
-    const lock=()=>{clearInterval(timer);$("flee").disabled=true;[...$("bopts").children].forEach(b=>b.disabled=true)};
+    const lock=()=>{clearInterval(timer);asking=false;setItems();$("flee").disabled=true;[...$("bopts").children].forEach(b=>b.disabled=true)};
     const fin=btn=>{
       lock();
       const ok=!!btn&&+btn.dataset.v===q.ans;
@@ -570,11 +677,13 @@ function tick(){
 async function battle(mon,mode,boss){
   const c=me(),M=$("bMsg"),mm=$("mon");
   show("battle");
-  let mhp=mon.hp;
+  const tier=tierOf(c),T=TIERS[tier],nm=["","強化","狂暴"][tier-1]+mon.n,mmax=Math.ceil(mon.hp*T.hp);
+  curTier=tier;
+  let mhp=mmax;
   mm.textContent=mon.e;mm.className="";$("mhp").style.width="100%";
-  $("bq").textContent="";$("bopts").innerHTML="";$("flee").disabled=true;
+  $("bq").textContent="";$("bopts").innerHTML="";$("flee").disabled=true;asking=false;setItems();
   updateStatus($("bStatus"));
-  await say(M,boss?`${mon.n}擋住了去路！`:`${mon.n}出現了！`,900);
+  await say(M,boss?`${nm}擋住了去路！`:`${nm}出現了！`,900);
   let result="win";
   while(true){
     await say(M,"請解開算式，發動攻擊！",200);
@@ -585,24 +694,25 @@ async function battle(mon,mode,boss){
       mhp=Math.max(0,mhp-dmg);
       (r.fast?sfx.crit:sfx.hit)();
       mm.className="";void mm.offsetWidth;mm.className="hit";
-      $("mhp").style.width=(mhp/mon.hp*100)+"%";
-      await say(M,(r.fast?"會心一擊！":"")+`${c.name}的攻擊！${mon.n}受到了 ${dmg} 點傷害！`,700);
+      $("mhp").style.width=(mhp/mmax*100)+"%";
+      await say(M,(r.fast?"會心一擊！":"")+`${c.name}的攻擊！${nm}受到了 ${dmg} 點傷害！`,700);
       if(mhp<=0){mm.className="die";await wait(700);break}
     }else{
-      const d=boss?rnd(5,7):rnd(3,5);
+      const d=Math.round((boss?rnd(5,7):rnd(3,5))*T.dmg);
       hp=Math.max(0,hp-d);sfx.hurt();
       const bs=$("bscene");bs.classList.remove("shake");void bs.offsetWidth;bs.classList.add("shake");
       updateStatus($("bStatus"));
-      await say(M,(r.timeout?"時間到了！":"答錯了！")+`正確答案是 ${r.ans}。${mon.n}的攻擊！${c.name}受到了 ${d} 點傷害！`,900);
+      await say(M,(r.timeout?"時間到了！":"答錯了！")+`正確答案是 ${r.ans}。${nm}的攻擊！${c.name}受到了 ${d} 點傷害！`,900);
       if(hp<=0){result="lose";break}
     }
   }
   if(result==="win"){
-    const gain=boss?20:5,gold=boss?40:rnd(6,10),before=lvInfo(c.exp).lv;
+    const gain=Math.round((boss?20:5)*T.rw),gold=Math.round((boss?40:rnd(6,10))*T.rw*(has(c,"castle")?1.25:1)),before=lvInfo(c.exp).lv;
     sfx.win();c.exp+=gain;c.gold+=gold;c.kills++;
-    await say(M,`打倒了${mon.n}！獲得 ${gain} 點經驗值和 ${gold} 金幣！`,900);
+    await say(M,`打倒了${nm}！獲得 ${gain} 點經驗值和 ${gold} 金幣！`,900);
     const after=lvInfo(c.exp).lv;
     if(after>before){hp=maxHP(after);sfx.lvup();await say(M,`🎉 ${c.name}升級了！Lv ${after}！最大 HP 增加到 ${maxHP(after)}，HP 全部恢復！`,1100)}
+    if(has(c,"fountain")){const mx=maxHP(lvInfo(c.exp).lv);if(hp<mx){hp=Math.min(mx,hp+3);await say(M,"噴泉的力量回復了 3 點 HP。",600)}}
     let allNew=false;
     if(boss&&!c.cleared[mode]){
       c.cleared[mode]=true;
