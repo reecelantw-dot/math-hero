@@ -2,215 +2,205 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>數學小勇者</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>數學勇者</title>
+<link href="https://fonts.googleapis.com/css2?family=DotGothic16&display=swap" rel="stylesheet">
 <style>
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-  body{margin:0;font-family:"PingFang TC","Noto Sans TC",sans-serif;background:linear-gradient(#bde0fe,#fff1e6);min-height:100vh;color:#333;overflow-x:hidden}
-  .wrap{max-width:560px;margin:0 auto;padding:16px}
-  h1{text-align:center;margin:8px 0 16px;font-size:28px}
-  .card{background:#fff;border-radius:20px;padding:18px;margin-bottom:16px;box-shadow:0 4px 12px rgba(0,0,0,.1)}
-  h2{margin:0 0 12px;font-size:20px}
-  button{font:inherit;cursor:pointer;border:none;border-radius:14px;padding:10px 16px;background:#ffb703;color:#333;font-weight:bold;transition:transform .1s}
-  button:active{transform:scale(.94)}
-  button.sec{background:#e9ecef}
-  input{font:inherit;padding:10px;border-radius:12px;border:2px solid #ddd;width:100%}
+  body{margin:0;font-family:"DotGothic16","PingFang TC","Noto Sans TC",monospace;background:#0a0f2c;color:#fff;min-height:100vh;overflow-x:hidden;-webkit-user-select:none;user-select:none}
+  .wrap{max-width:520px;margin:0 auto;padding:12px}
+  h1{text-align:center;margin:10px 0 2px;font-size:30px;letter-spacing:4px;color:#ffd84a;text-shadow:3px 3px 0 #b3261e}
+  .tag{text-align:center;margin:0 0 14px;color:#9fb4ff;letter-spacing:3px}
+  /* 勇者鬥惡龍風格視窗 */
+  .win{background:#000;border:4px double #fff;border-radius:8px;padding:12px;margin-bottom:12px;line-height:1.6}
+  .win h2{margin:0 0 10px;font-size:18px;font-weight:normal;color:#ffd84a}
+  button{font:inherit;cursor:pointer;border:4px double #fff;border-radius:8px;padding:8px 14px;background:#000;color:#fff}
+  button:active{background:#333}
+  button.big{width:100%;font-size:20px;padding:12px;color:#ffd84a;animation:blink 1.2s steps(2) infinite}
+  @keyframes blink{50%{border-color:#ffd84a}}
+  input{font:inherit;padding:10px;border-radius:6px;border:3px solid #fff;background:#000;color:#fff;width:100%}
   .avatars{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
-  .avatars span{font-size:28px;padding:4px 8px;border-radius:12px;cursor:pointer;border:3px solid transparent}
-  .avatars span.on{border-color:#fb8500;background:#fff3d6}
-  .chars{display:flex;flex-wrap:wrap;gap:8px}
-  .char{display:flex;align-items:center;gap:6px;padding:8px 12px;border-radius:14px;background:#f1f3f5;cursor:pointer;border:3px solid transparent}
-  .char.on{border-color:#fb8500;background:#fff3d6}
-  .char .x{color:#c00;font-size:14px;margin-left:4px}
-  .big{width:100%;font-size:22px;padding:14px;background:#fb8500;color:#fff;animation:pulse 1.6s infinite}
-  @keyframes pulse{50%{transform:scale(1.03)}}
-
-  /* 遊戲畫面 */
-  .top{display:flex;justify-content:space-between;align-items:center;font-weight:bold;font-size:18px}
-  .mute{padding:4px 10px;background:#f1f3f5;font-size:18px}
-  .pbar{height:12px;background:#e9ecef;border-radius:8px;overflow:hidden;margin:10px 0 6px}
-  .pbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#80ed99,#38b000);border-radius:8px;transition:width .4s}
-  .tbar{height:10px;background:#e9ecef;border-radius:8px;overflow:hidden}
-  .tbar i{display:block;height:100%;width:100%;background:#8ecae6;border-radius:8px}
-  .tbar.low i{background:#ff6b6b}
-  .stage{display:flex;align-items:center;justify-content:center;gap:14px;margin:14px 0 0}
-  #mascot{font-size:64px;line-height:1;display:inline-block}
-  #mascot.hop{animation:hop .5s}
-  #mascot.shake{animation:shake .45s}
-  @keyframes hop{0%,100%{transform:translateY(0)}40%{transform:translateY(-26px) rotate(-8deg) scale(1.15)}70%{transform:translateY(0) rotate(6deg)}}
+  .avatars span{font-size:28px;padding:4px 8px;cursor:pointer;border:3px solid transparent;border-radius:6px}
+  .avatars span.on{border-color:#ffd84a}
+  .pick{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}
+  .char{position:relative;text-align:center;padding:10px 4px;border:3px solid #444;border-radius:6px;cursor:pointer;word-break:break-all}
+  .char .av{display:block;font-size:40px;line-height:1.2}
+  .char.on{border-color:#ffd84a;color:#ffd84a}
+  .char.on::before{content:"▶";position:absolute;left:4px;top:4px;font-size:12px}
+  .char.on .av{animation:hop .7s infinite}
+  .char .x{position:absolute;top:2px;right:6px;color:#ff6b6b;font-size:13px}
+  summary{cursor:pointer;color:#ffd84a}
+  details[open] summary{margin-bottom:10px}
+  .msg{text-align:center;min-height:24px;color:#aaa}
+  .hide{display:none!important}
+  table{width:100%;border-collapse:collapse}
+  td,th{padding:6px 2px;text-align:center;border-bottom:1px dashed #444;font-weight:normal}
+  th{color:#9fb4ff}
+  @keyframes hop{0%,100%{transform:translateY(0)}40%{transform:translateY(-10px)}}
   @keyframes shake{0%,100%{transform:translateX(0)}20%,60%{transform:translateX(-12px)}40%,80%{transform:translateX(12px)}}
-  #combo{font-weight:bold;font-size:22px;color:#fb5607;min-width:110px;transition:transform .2s}
-  #combo.pop{animation:pop .4s}
-  @keyframes pop{0%{transform:scale(.4)}60%{transform:scale(1.4)}100%{transform:scale(1)}}
-  .q{font-size:46px;text-align:center;margin:10px 0 18px;font-weight:bold}
-  .q.in{animation:slidein .3s}
-  @keyframes slidein{from{opacity:0;transform:translateX(40px)}to{opacity:1;transform:none}}
-  .opts{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-  .opts button{font-size:30px;padding:18px;background:#8ecae6}
-  .opts button.right{background:#80ed99;animation:pop .4s}
-  .opts button.wrong{background:#ff8fa3;animation:shake .4s}
-  .msg{text-align:center;min-height:28px;font-size:20px;margin-top:12px}
-  .gain{position:fixed;font-size:26px;font-weight:bold;color:#fb8500;pointer-events:none;animation:floatup 1s forwards;text-shadow:0 2px 0 #fff}
-  @keyframes floatup{from{opacity:1;transform:translateY(0)}to{opacity:0;transform:translateY(-70px)}}
   .confetti{position:fixed;top:-30px;font-size:26px;pointer-events:none;z-index:99;animation:fall linear forwards}
   @keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
 
+  /* 世界地圖 */
+  .status{display:flex;flex-wrap:wrap;gap:4px 14px;justify-content:space-between;font-size:15px;padding:8px 12px}
+  .status b{font-weight:normal;color:#ffd84a}
+  canvas{display:block;width:100%;image-rendering:pixelated;border:4px double #fff;border-radius:8px;background:#000;margin-bottom:12px}
+  canvas.blink{animation:flash .6s steps(1)}
+  @keyframes flash{0%,40%,80%{filter:invert(1)}20%,60%,100%{filter:none}}
+  .msgwin{min-height:76px;font-size:17px}
+  .ctrl{display:flex;justify-content:space-between;align-items:center}
+  .dpad{display:grid;grid-template-columns:repeat(3,64px);grid-template-rows:repeat(3,64px);gap:4px;touch-action:none}
+  .dpad button{padding:0;font-size:26px;touch-action:none}
+  .side{display:flex;flex-direction:column;gap:10px}
 
-  /* 登入頁 */
-  .logo{text-align:center;font-size:72px;animation:bob 1.6s ease-in-out infinite}
-  @keyframes bob{50%{transform:translateY(-10px)}}
-  .subtitle{text-align:center;margin:-8px 0 16px;color:#555}
-  .pick{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:10px}
-  .pick .char{flex-direction:column;gap:2px;padding:12px 6px;position:relative;font-weight:bold;text-align:center;word-break:break-all}
-  .pick .char .av{font-size:44px;line-height:1.1}
-  .pick .char .x{position:absolute;top:4px;right:8px}
-  .pick .char.on .av{animation:hop .6s infinite}
-  details summary{cursor:pointer;font-weight:bold;font-size:18px}
-  details[open] summary{margin-bottom:10px}
-
-  /* 關卡地圖 */
-  .maphead{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;font-weight:bold;font-size:18px}
-  .scene{position:relative;height:300px;border-radius:20px;overflow:hidden;background:linear-gradient(#7ec8f5,#d7f0ff 70%);box-shadow:0 4px 12px rgba(0,0,0,.15);margin-bottom:10px}
-  .sun{position:absolute;top:10px;right:16px;font-size:40px}
-  .cloud{position:absolute;font-size:36px;opacity:.9;animation:drift linear infinite}
-  @keyframes drift{from{transform:translateX(-80px)}to{transform:translateX(640px)}}
-  .hills{position:absolute;left:0;right:0;bottom:60px;height:80px;background:radial-gradient(ellipse at 20% 100%,#95d5b2 55%,transparent 56%),radial-gradient(ellipse at 70% 100%,#74c69d 55%,transparent 56%);}
-  .ground{position:absolute;left:0;right:0;bottom:0;height:76px;background:linear-gradient(#52b788 0 45%,#e9c46a 45%)}
-  .house{position:absolute;bottom:62px;width:96px;height:112px;transform:translateX(-50%);cursor:pointer;transition:transform .15s}
-  .house:hover{transform:translateX(-50%) scale(1.05)}
-  .house.disabled{pointer-events:none}
-  .roof{position:absolute;top:0;left:-8px;width:0;height:0;border-left:56px solid transparent;border-right:56px solid transparent;border-bottom:44px solid var(--roof)}
-  .hbody{position:absolute;top:44px;left:0;width:96px;height:68px;background:var(--body);border-radius:0 0 6px 6px}
-  .door{position:absolute;bottom:0;left:50%;width:30px;height:46px;margin-left:-15px;background:#7f5539;border-radius:15px 15px 0 0;transition:background .3s}
-  .door::after{content:"";position:absolute;right:5px;top:24px;width:5px;height:5px;border-radius:50%;background:#ffd166}
-  .house.open .door{background:#ffd166;box-shadow:0 0 14px #ffd166}
-  .house.open .door::after{display:none}
-  .sign{position:absolute;top:-30px;left:50%;transform:translateX(-50%);background:#fff;border-radius:10px;padding:2px 10px;font-weight:bold;font-size:15px;white-space:nowrap;box-shadow:0 2px 4px rgba(0,0,0,.2)}
-  .hero{position:absolute;bottom:22px;left:-12%;width:60px;margin-left:-30px;text-align:center;z-index:5;pointer-events:none}
-  .hero .em{display:inline-block;font-size:52px;line-height:1}
-  .hero.walking .em{animation:walk .28s infinite}
-  @keyframes walk{0%,100%{transform:translateY(0) rotate(-6deg)}50%{transform:translateY(-9px) rotate(6deg)}}
-  .hero.enter .em{animation:enter .6s forwards}
-  @keyframes enter{to{transform:translateY(-34px) scale(.25);opacity:0}}
-  .hint{text-align:center;color:#555;margin:6px 0 0;font-size:15px}
-
-  table{width:100%;border-collapse:collapse}
-  td,th{padding:8px 4px;text-align:center;border-bottom:1px solid #eee}
-  .hide{display:none}
-  .result{text-align:center}
-  .result .score{font-size:56px;font-weight:bold;color:#fb8500;animation:pop .6s}
-  .stars{font-size:44px;letter-spacing:6px;margin:6px 0}
+  /* 戰鬥 */
+  .bscene{height:200px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;background:radial-gradient(#223 0,#000 75%)}
+  .bscene.shake{animation:shake .4s}
+  #mon{font-size:90px;line-height:1}
+  #mon.hit{animation:hitblink .4s steps(1)}
+  #mon.die{animation:die .8s forwards}
+  @keyframes hitblink{0%,40%,80%{opacity:0}20%,60%,100%{opacity:1}}
+  @keyframes die{to{opacity:0;transform:translateY(30px) scale(.4)}}
+  .hpbar{width:180px;height:10px;border:2px solid #fff;background:#300}
+  .hpbar i{display:block;height:100%;background:#ff4d4d;transition:width .3s}
+  #bq{font-size:36px;text-align:center;margin:2px 0 8px;color:#ffd84a}
+  .tbar{height:8px;border:2px solid #fff;margin-bottom:10px}
+  .tbar i{display:block;height:100%;width:100%;background:#4dd0ff}
+  .tbar.low i{background:#ff4d4d}
+  .opts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .opts button{font-size:28px;padding:14px}
+  .opts button:disabled{opacity:.55;cursor:default}
+  .opts button.right{border-color:#5cff7a;color:#5cff7a}
+  .opts button.right::before{content:"▶ "}
+  .opts button.wrong{border-color:#ff4d4d;color:#ff4d4d;animation:shake .4s}
+  #flee{width:100%;margin-top:10px;font-size:15px;color:#aaa}
 </style>
 </head>
 <body>
 <div class="wrap">
-  <h1>🌟 數學小勇者 🌟</h1>
+  <h1>⚔️ 數學勇者 ⚔️</h1>
+  <p class="tag">～ 算術大冒險 ～</p>
 
-  <!-- 登入 / 選角頁 -->
+  <!-- 登入 / 選角 -->
   <div id="login">
-    <div class="logo">🦸</div>
-    <p class="subtitle">選一個角色，開始冒險吧！</p>
-    <div class="card">
-      <h2>👤 選擇角色</h2>
+    <div class="win">
+      <h2>▶ 選擇勇者</h2>
       <div class="pick" id="chars"></div>
-      <div id="noChar" class="msg">還沒有角色，先新增一個吧！</div>
+      <div id="noChar" class="msg">還沒有勇者，先登錄一位吧！</div>
     </div>
-    <div class="card">
+    <div class="win">
       <details id="addBox">
-        <summary>➕ 新增角色</summary>
+        <summary>＋ 登錄新勇者</summary>
         <input id="name" maxlength="8" placeholder="輸入名字（最多 8 字）">
         <div class="avatars" id="avatars"></div>
-        <button id="add">新增角色</button>
+        <button id="add">登錄</button>
       </details>
     </div>
-    <button class="big" id="enter" style="margin-bottom:16px">🚪 進入遊戲</button>
-    <div class="card">
-      <h2>🏆 排行榜</h2>
+    <button class="big" id="enter" style="margin-bottom:12px">冒險開始</button>
+    <div class="win">
+      <h2>🏆 勇者排行榜</h2>
       <div id="board"></div>
     </div>
   </div>
 
-  <!-- 關卡地圖 -->
-  <div id="map" class="hide">
-    <div class="maphead"><button class="sec" id="back">← 換角色</button><span id="mapWho"></span></div>
-    <div class="scene" id="scene">
-      <span class="sun">☀️</span>
-      <span class="cloud" style="top:18px;animation-duration:40s">☁️</span>
-      <span class="cloud" style="top:60px;animation-duration:55s;animation-delay:-20s">☁️</span>
-      <div class="hills"></div>
-      <div class="ground"></div>
-      <div id="houses"></div>
-      <div class="hero" id="hero"><span class="em" id="heroEm"></span></div>
+  <!-- 世界地圖 -->
+  <div id="world" class="hide">
+    <div class="win status" id="wStatus"></div>
+    <canvas id="cv" width="480" height="352"></canvas>
+    <div class="win msgwin" id="wMsg"></div>
+    <div class="ctrl">
+      <div class="side">
+        <button id="back">← 換勇者</button>
+        <button class="mutebtn">🔊</button>
+      </div>
+      <div class="dpad" id="dpad">
+        <span></span><button data-d="up">▲</button><span></span>
+        <button data-d="left">◀</button><span></span><button data-d="right">▶</button>
+        <span></span><button data-d="down">▼</button><span></span>
+      </div>
     </div>
-    <p class="hint">👆 點一間房子，角色就會走過去進入關卡！</p>
   </div>
 
-  <!-- 遊戲 -->
-  <div id="game" class="hide">
-    <div class="card">
-      <div class="top"><span id="who"></span><span id="sc"></span><span><button class="mute" id="mute">🔊</button> <button class="mute" id="quit">🚪</button></span></div>
-      <div class="pbar"><i id="pfill"></i></div>
-      <div class="top" style="font-size:14px;color:#777"><span id="prog"></span><span>⏱ 答得越快分數越高</span></div>
-      <div class="stage"><span id="mascot"></span><span id="combo"></span></div>
-      <div class="q" id="q"></div>
+  <!-- 戰鬥 -->
+  <div id="battle" class="hide">
+    <div class="win status" id="bStatus"></div>
+    <div class="win bscene" id="bscene">
+      <div id="mon"></div>
+      <div class="hpbar"><i id="mhp"></i></div>
+    </div>
+    <div class="win msgwin" id="bMsg"></div>
+    <div class="win" id="bCmd">
+      <div id="bq"></div>
       <div class="tbar" id="tbar"><i id="tfill"></i></div>
-      <div class="opts" id="opts" style="margin-top:16px"></div>
-      <div class="msg" id="msg"></div>
-    </div>
-  </div>
-
-  <!-- 結果 -->
-  <div id="end" class="hide">
-    <div class="card result">
-      <h2 id="endTitle"></h2>
-      <div class="stars" id="endStars"></div>
-      <div class="score" id="endScore"></div>
-      <p id="endInfo"></p>
-      <button class="big" id="again">再玩一次</button>
-      <p><button class="sec" id="toMap">選其他關卡</button> <button class="sec" id="home2">回首頁看排行榜</button></p>
+      <div class="opts" id="bopts"></div>
+      <button id="flee">🏃 逃跑</button>
     </div>
   </div>
 </div>
 
 <script>
+/* ================= 資料 ================= */
 const AVATARS=["🦊","🐱","🐶","🐼","🐰","🐯","🦁","🐸","🐵","🦄","🐧","🐲"];
-const LEVELS=[
-  {k:"add",name:"➕ 加法村",x:22,roof:"#0096c7",body:"#90e0ef"},
-  {k:"sub",name:"➖ 減法屋",x:50,roof:"#e76f51",body:"#ffd6a5"},
-  {k:"mul",name:"✖️ 乘法堡",x:78,roof:"#7b2cbf",body:"#cdb4db"}
-];
-const TOTAL=10, TIME=12; // 每題秒數
-const $=id=>document.getElementById(id);
-let db;
-try{db=JSON.parse(localStorage.getItem("mathHero"))}catch(e){}
-db=db||{chars:[],sel:null,mute:false};
-let avatar=AVATARS[0], mode="mul";
-let walking=false;
-let cur,qIdx,score,locked,combo,correct,maxCombo,timer,tLeft;
-const save=()=>{try{localStorage.setItem("mathHero",JSON.stringify(db))}catch(e){}};
-const esc=s=>s.replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const rnd=(a,b)=>Math.floor(Math.random()*(b-a+1))+a;
+const CASTLES={
+  add:{name:"加法城",boss:{n:"加法龍",e:"🐉",hp:6}},
+  sub:{name:"減法城",boss:{n:"減法鬼",e:"👹",hp:7}},
+  mul:{name:"乘法城",boss:{n:"乘法魔王",e:"😈",hp:8}}
+};
+const MONS=[{n:"史萊姆",e:"💧",hp:3},{n:"蝙蝠",e:"🦇",hp:3},{n:"毒蛇",e:"🐍",hp:4},{n:"大蜘蛛",e:"🕷️",hp:4},{n:"幽靈",e:"👻",hp:4}];
+const MODES=["add","sub","mul"];
+// T 樹  W 水  . 草地  = 道路  H 旅館  1 加法城  2 減法城  3 乘法城
+const MAP=[
+"TTTTTTTTTTTTTTT",
+"T..1..T..2..T3T",
+"T.....T.....T.T",
+"T.TT..WW......T",
+"T......WW.....T",
+"T..===.....TT.T",
+"T..=H=........T",
+"T..===..TT....T",
+"T.......TT.WW.T",
+"T..........WW.T",
+"TTTTTTTTTTTTTTT"];
+const COLS=15,ROWS=11,TS=32,TIME=12;
+const CASTLE_CH={"1":"add","2":"sub","3":"mul"};
+const walkable=ch=>ch!=="T"&&ch!=="W";
+const need=l=>10+l*8;
+const maxHP=l=>20+l*6;
+function lvInfo(exp){let lv=1;while(exp>=need(lv)){exp-=need(lv);lv++}return{lv,cur:exp,need:need(lv)}}
 
-/* ---------- 音效（WebAudio，不需要音檔） ---------- */
+const $=id=>document.getElementById(id);
+const rnd=(a,b)=>Math.floor(Math.random()*(b-a+1))+a;
+const esc=s=>s.replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let db;try{db=JSON.parse(localStorage.getItem("mathHero"))}catch(e){}
+db=db||{chars:[],sel:null,mute:false};
+db.chars.forEach(c=>{c.exp=c.exp||0;c.kills=c.kills||0;c.cleared=c.cleared||{}});
+const save=()=>{try{localStorage.setItem("mathHero",JSON.stringify(db))}catch(e){}};
+const me=()=>db.chars.find(c=>c.id===db.sel);
+let avatar=AVATARS[0];
+
+/* ================= 音效 / 特效 ================= */
 let ac;
-function tone(f,d,type="sine",at=0,vol=.2){
+function initAudio(){ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state==="suspended")ac.resume()}
+function tone(f,d,type="square",at=0,vol=.12){
   if(db.mute||!ac)return;
   const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+at;
   o.type=type;o.frequency.value=f;
   g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+d);
   o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+d);
 }
+const seq=(fs,d,type,gap)=>fs.forEach((f,i)=>tone(f,d,type,i*gap));
 const sfx={
-  right:()=>{tone(660,.12,"triangle");tone(880,.2,"triangle",.1)},
-  combo:n=>{[0,1,2].forEach(i=>tone(523*Math.pow(1.26,i+Math.min(n,4)/2),.15,"triangle",i*.08))},
-  wrong:()=>{tone(200,.25,"sawtooth",0,.15);tone(150,.3,"sawtooth",.15,.15)},
-  tick:()=>tone(900,.05,"square",0,.06),
-  win:()=>[523,659,784,1047,784,1047].forEach((f,i)=>tone(f,.25,"triangle",i*.13)),
-  ok:()=>[523,659,784].forEach((f,i)=>tone(f,.2,"triangle",i*.12))
+  step:()=>tone(180,.04,"square",0,.04),
+  enc:()=>seq([330,262,330,262,392,523],.1,"square",.09),
+  hit:()=>{tone(120,.15,"sawtooth",0,.2);tone(80,.2,"sawtooth",.05,.2)},
+  crit:()=>{tone(120,.15,"sawtooth",0,.2);seq([784,988,1319],.12,"square",.07)},
+  hurt:()=>{tone(220,.2,"sawtooth",0,.15);tone(150,.3,"sawtooth",.12,.15)},
+  tick:()=>tone(900,.04,"square",0,.05),
+  win:()=>seq([523,523,523,659,523,659,784],.16,"square",.13),
+  lvup:()=>seq([523,659,784,1047,1319],.18,"triangle",.1),
+  heal:()=>seq([523,659,784,1047],.15,"triangle",.1),
+  lose:()=>seq([330,262,220,165],.25,"triangle",.2)
 };
-const buzz=p=>{try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}};
-
-/* ---------- 特效 ---------- */
 function confetti(n=40){
   const e=["🎉","⭐","✨","🎊","🌟","💖"];
   for(let i=0;i<n;i++){
@@ -222,31 +212,35 @@ function confetti(n=40){
     document.body.appendChild(s);setTimeout(()=>s.remove(),3600);
   }
 }
-function floatText(text,el){
-  const r=el.getBoundingClientRect(),s=document.createElement("div");
-  s.className="gain";s.textContent=text;
-  s.style.left=(r.left+r.width/2-20)+"px";s.style.top=r.top+"px";
-  document.body.appendChild(s);setTimeout(()=>s.remove(),1000);
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+// 打字機訊息，點一下可以跳過
+function say(el,text,hold=700){
+  return new Promise(res=>{
+    el.textContent="";const ch=[...text];let i=0;
+    const done=()=>{clearInterval(tm);el.textContent=text;el.onclick=null;setTimeout(res,hold)};
+    const tm=setInterval(()=>{el.textContent+=ch[i++];if(i>=ch.length)done()},28);
+    el.onclick=()=>{if(i<ch.length){i=ch.length;done()}};
+  });
 }
-function anim(el,cls){el.classList.remove(cls);void el.offsetWidth;el.classList.add(cls)}
+function show(id){["login","world","battle"].forEach(x=>$(x).classList.toggle("hide",x!==id))}
 
-/* ---------- 首頁 ---------- */
+/* ================= 登入 / 選角 ================= */
 function render(){
   $("avatars").innerHTML=AVATARS.map(a=>`<span class="${a===avatar?"on":""}" data-a="${a}">${a}</span>`).join("");
-  $("chars").innerHTML=db.chars.map(c=>`<div class="char ${c.id===db.sel?"on":""}" data-id="${c.id}"><span class="av">${c.avatar}</span>${esc(c.name)}<span class="x" data-del="${c.id}">✕</span></div>`).join("");
+  $("chars").innerHTML=db.chars.map(c=>`<div class="char ${c.id===db.sel?"on":""}" data-id="${c.id}"><span class="av">${c.avatar}</span>${esc(c.name)}<br>Lv ${lvInfo(c.exp).lv}<span class="x" data-del="${c.id}">✕</span></div>`).join("");
   $("noChar").classList.toggle("hide",db.chars.length>0);
-  const r=[...db.chars].sort((a,b)=>b.best-a.best||b.plays-a.plays);
-  $("board").innerHTML=r.length?`<table><tr><th>名次</th><th>角色</th><th>最高分</th><th>次數</th></tr>`+
-    r.map((c,i)=>`<tr><td>${["🥇","🥈","🥉"][i]||i+1}</td><td>${c.avatar} ${esc(c.name)}</td><td>${c.best}</td><td>${c.plays}</td></tr>`).join("")+`</table>`:"還沒有紀錄";
-  $("mute").textContent=db.mute?"🔇":"🔊";
+  const r=[...db.chars].sort((a,b)=>b.exp-a.exp);
+  $("board").innerHTML=r.length?`<table><tr><th>名次</th><th>勇者</th><th>等級</th><th>經驗</th><th>城堡</th></tr>`+
+    r.map((c,i)=>`<tr><td>${["🥇","🥈","🥉"][i]||i+1}</td><td>${c.avatar} ${esc(c.name)}</td><td>${lvInfo(c.exp).lv}</td><td>${c.exp}</td><td>${MODES.filter(m=>c.cleared[m]).length}/3</td></tr>`).join("")+`</table>`:"還沒有紀錄";
+  document.querySelectorAll(".mutebtn").forEach(b=>b.textContent=db.mute?"🔇":"🔊");
 }
 $("avatars").onclick=e=>{if(e.target.dataset.a){avatar=e.target.dataset.a;render()}};
-$("mute").onclick=()=>{db.mute=!db.mute;save();render()};
+document.querySelectorAll(".mutebtn").forEach(b=>b.onclick=()=>{db.mute=!db.mute;save();render()});
 $("add").onclick=()=>{
   const n=$("name").value.trim();
   if(!n)return alert("請先輸入名字喔！");
   if(db.chars.some(c=>c.name===n))return alert("這個名字已經有囉！");
-  const c={id:Date.now(),name:n,avatar,best:0,plays:0};
+  const c={id:Date.now(),name:n,avatar,exp:0,kills:0,cleared:{}};
   db.chars.push(c);db.sel=c.id;$("name").value="";$("addBox").open=false;save();render();
 };
 $("chars").onclick=e=>{
@@ -262,8 +256,115 @@ $("chars").onclick=e=>{
   if(el){db.sel=+el.dataset.id;save();render()}
 };
 
-/* ---------- 題目 ---------- */
-function makeQ(){
+/* ================= 世界地圖 ================= */
+const cv=$("cv"),ctx=cv.getContext("2d");
+let P={r:8,c:5},mv=null,busy=false,worldOn=false,hp=0,grace=3;
+let dirKey=null,dirPad=null;
+const DIRS={up:[-1,0],down:[1,0],left:[0,-1],right:[0,1]};
+
+function updateStatus(el){
+  const c=me(),i=lvInfo(c.exp);
+  el.innerHTML=`<span>${c.avatar} ${esc(c.name)}</span><span>Lv <b>${i.lv}</b></span><span>HP <b>${hp}/${maxHP(i.lv)}</b></span><span>EXP <b>${i.cur}/${i.need}</b></span><span>城 <b>${MODES.filter(m=>c.cleared[m]).length}/3</b></span>`;
+}
+function enterWorld(){
+  const c=me();
+  if(!c)return alert("請先登錄並選擇一位勇者！");
+  initAudio();
+  hp=maxHP(lvInfo(c.exp).lv);
+  P={r:8,c:5};mv=null;busy=false;grace=3;
+  show("world");updateStatus($("wStatus"));
+  $("wMsg").textContent=c.kills?`歡迎回來，${c.name}！去打倒三座城堡的魔王吧！`:`${c.name}踏上了冒險的旅程！走進草地會遇到怪物，前往城堡打倒魔王吧！`;
+  if(!worldOn){worldOn=true;requestAnimationFrame(loop)}
+}
+function tryMove(dr,dc){
+  if(mv||busy)return;
+  const nr=P.r+dr,nc=P.c+dc;
+  if(nr<0||nc<0||nr>=ROWS||nc>=COLS||!walkable(MAP[nr][nc]))return;
+  mv={fr:P.r,fc:P.c,tr:nr,tc:nc,t0:performance.now()};
+}
+function loop(now){
+  if($("world").classList.contains("hide")){worldOn=false;return}
+  if(mv){
+    if((now-mv.t0)/150>=1){P.r=mv.tr;P.c=mv.tc;mv=null;sfx.step();arrive()}
+  }else if(!busy){
+    const d=dirPad||dirKey;
+    if(d)tryMove(...DIRS[d]);
+  }
+  draw(now);
+  requestAnimationFrame(loop);
+}
+const hash=(r,c)=>(r*73856093^c*19349663)>>>0;
+function emoji(e,x,y,s){ctx.font=`${s}px serif`;ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText(e,x,y)}
+function draw(now){
+  const c=me();
+  for(let r=0;r<ROWS;r++)for(let q=0;q<COLS;q++){
+    const ch=MAP[r][q],x=q*TS,y=r*TS;
+    ctx.fillStyle=ch==="="?"#d8b26e":ch==="W"?"#3b78d8":"#5aa84a";
+    ctx.fillRect(x,y,TS,TS);
+    if(ch==="W"){ctx.fillStyle="#7fb2ff";const o=Math.sin(now/400+q+r)*3;ctx.fillRect(x+6+o,y+10,10,2);ctx.fillRect(x+16-o,y+22,10,2)}
+    else if(ch!=="="){if(hash(r,q)%4===0){ctx.fillStyle="#3f8a35";ctx.fillRect(x+8,y+20,2,5);ctx.fillRect(x+11,y+22,2,4);ctx.fillRect(x+22,y+8,2,5)}}
+    if(ch==="T")emoji("🌲",x+16,y+17,28);
+    else if(ch==="H"){emoji("🏨",x+16,y+17,28)}
+    else if(CASTLE_CH[ch]){
+      emoji("🏰",x+16,y+17,28);
+      if(c.cleared[CASTLE_CH[ch]])emoji("✅",x+26,y+7,12);
+    }
+  }
+  // 標籤
+  ctx.font="bold 11px sans-serif";ctx.textAlign="center";ctx.lineWidth=3;ctx.strokeStyle="#000";ctx.fillStyle="#fff";
+  for(let r=0;r<ROWS;r++)for(let q=0;q<COLS;q++){
+    const ch=MAP[r][q],lb=ch==="H"?"旅館":CASTLE_CH[ch]?CASTLES[CASTLE_CH[ch]].name:null;
+    if(lb){const y=(r+1)*TS+9;ctx.strokeText(lb,q*TS+16,y);ctx.fillText(lb,q*TS+16,y)}
+  }
+  // 勇者
+  let px=P.c*TS,py=P.r*TS,bob=0;
+  if(mv){const k=Math.min(1,(now-mv.t0)/150);px=(mv.fc+(mv.tc-mv.fc)*k)*TS;py=(mv.fr+(mv.tr-mv.fr)*k)*TS;bob=-Math.abs(Math.sin(k*Math.PI))*4}
+  ctx.fillStyle="rgba(0,0,0,.3)";ctx.beginPath();ctx.ellipse(px+16,py+27,10,4,0,0,7);ctx.fill();
+  emoji(c.avatar,px+16,py+16+bob,26);
+}
+// 方向鍵 / D-pad
+const KEYMAP={ArrowUp:"up",ArrowDown:"down",ArrowLeft:"left",ArrowRight:"right",w:"up",s:"down",a:"left",d:"right"};
+addEventListener("keydown",e=>{const d=KEYMAP[e.key];if(d&&!$("world").classList.contains("hide")){dirKey=d;e.preventDefault()}});
+addEventListener("keyup",e=>{if(KEYMAP[e.key]===dirKey)dirKey=null});
+const dpad=$("dpad");
+dpad.addEventListener("pointerdown",e=>{const b=e.target.closest("button");if(b){dirPad=b.dataset.d;e.preventDefault()}});
+["pointerup","pointercancel","pointerleave"].forEach(t=>dpad.addEventListener(t,()=>{dirPad=null}));
+dpad.addEventListener("contextmenu",e=>e.preventDefault());
+// 點地圖也能走
+cv.addEventListener("pointerdown",e=>{
+  const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*COLS-P.c-.5,y=(e.clientY-r.top)/r.height*ROWS-P.r-.5;
+  dirPad=Math.abs(x)>Math.abs(y)?(x>0?"right":"left"):(y>0?"down":"up");
+});
+["pointerup","pointercancel","pointerleave"].forEach(t=>cv.addEventListener(t,()=>{dirPad=null}));
+$("back").onclick=()=>{if(!busy){render();show("login")}};
+
+async function arrive(){
+  const ch=MAP[P.r][P.c],c=me();
+  if(CASTLE_CH[ch]){
+    busy=true;const m=CASTLE_CH[ch],cs=CASTLES[m];
+    await say($("wMsg"),`${c.name}走進了${cs.name}……`);
+    const res=await battle(cs.boss,m,true);
+    if(res!=="lose"){P.r++}   // 退回門外，避免重複觸發
+    busy=false;grace=3;return;
+  }
+  if(ch==="H"){
+    busy=true;
+    await say($("wMsg"),"旅館老闆：歡迎光臨！好好休息吧。");
+    hp=maxHP(lvInfo(c.exp).lv);sfx.heal();updateStatus($("wStatus"));
+    await say($("wMsg"),"HP 完全恢復了！",900);
+    $("wMsg").textContent="繼續冒險吧！";busy=false;return;
+  }
+  if(grace>0){grace--;return}
+  if(Math.random()<.12){
+    busy=true;sfx.enc();cv.classList.add("blink");await wait(650);cv.classList.remove("blink");
+    const m=MONS[rnd(0,MONS.length-1)],mode=MODES[rnd(0,2)];
+    await battle(m,mode,false);
+    busy=false;grace=4;
+  }
+}
+
+/* ================= 戰鬥 ================= */
+function makeQ(mode){
   let a,b,ans,text;
   if(mode==="add"){a=rnd(5,60);b=rnd(5,60);ans=a+b;text=`${a} + ${b}`}
   else if(mode==="sub"){a=rnd(20,99);b=rnd(1,a-1);ans=a-b;text=`${a} − ${b}`}
@@ -275,127 +376,94 @@ function makeQ(){
   }
   return{text,ans,opts:[...s].sort(()=>Math.random()-.5)};
 }
-function show(id){["login","map","game","end"].forEach(x=>$(x).classList.toggle("hide",x!==id))}
-
-/* ---------- 關卡地圖 ---------- */
-function enterMap(){
-  const c=db.chars.find(c=>c.id===db.sel);
-  if(!c)return alert("請先新增並選擇一個角色！");
-  clearInterval(timer);walking=false;
-  show("map");
-  $("mapWho").textContent=`${c.avatar} ${c.name}`;
-  $("heroEm").textContent=c.avatar;
-  $("houses").innerHTML=LEVELS.map(l=>`<div class="house" data-k="${l.k}" style="left:${l.x}%;--roof:${l.roof};--body:${l.body}"><div class="sign">${l.name}</div><div class="roof"></div><div class="hbody"></div><div class="door"></div></div>`).join("");
-  const hero=$("hero");
-  hero.className="hero";hero.style.transition="none";hero.style.left="-8%";
-  void hero.offsetWidth;
-  walkTo(8,()=>{});
-}
-function walkTo(pct,done){
-  const hero=$("hero");
-  const cur=parseFloat(hero.style.left)||0;
-  const ms=Math.max(500,Math.abs(pct-cur)*45);
-  hero.classList.add("walking");
-  hero.style.transition=`left ${ms}ms linear`;
-  hero.style.left=pct+"%";
-  setTimeout(()=>{hero.classList.remove("walking");done()},ms);
-}
-$("houses").onclick=e=>{
-  const h=e.target.closest(".house");
-  if(!h||walking)return;
-  walking=true;ac=ac||new (window.AudioContext||window.webkitAudioContext)();
-  if(ac.state==="suspended")ac.resume();
-  const lv=LEVELS.find(l=>l.k===h.dataset.k);
-  walkTo(lv.x,()=>{
-    h.classList.add("open");sfx.ok();
-    setTimeout(()=>{
-      $("hero").classList.add("enter");
-      setTimeout(()=>{mode=lv.k;walking=false;start()},650);
-    },350);
+let timer,tLeft;
+function ask(mode){
+  return new Promise(res=>{
+    const q=makeQ(mode);tLeft=TIME;
+    $("bq").textContent=q.text+" = ?";
+    $("bopts").innerHTML=q.opts.map(o=>`<button data-v="${o}">${o}</button>`).join("");
+    $("flee").disabled=false;tick();
+    clearInterval(timer);
+    const lock=()=>{clearInterval(timer);$("flee").disabled=true;[...$("bopts").children].forEach(b=>b.disabled=true)};
+    const fin=btn=>{
+      lock();
+      const ok=!!btn&&+btn.dataset.v===q.ans;
+      if(btn&&!ok)btn.classList.add("wrong");
+      [...$("bopts").children].find(b=>+b.dataset.v===q.ans).classList.add("right");
+      res({ok,fast:tLeft>=TIME*.6,timeout:!btn,ans:q.ans});
+    };
+    timer=setInterval(()=>{
+      tLeft-=.1;tick();
+      if(tLeft<=3&&Math.abs(tLeft-Math.round(tLeft))<.05)sfx.tick();
+      if(tLeft<=0)fin(null);
+    },100);
+    $("bopts").onclick=e=>{const b=e.target.closest("button");if(b&&!b.disabled)fin(b)};
+    $("flee").onclick=()=>{lock();res({flee:true})};
   });
-};
-$("enter").onclick=enterMap;
-$("back").onclick=()=>{if(!walking){render();show("login")}};
-$("quit").onclick=enterMap;
-$("toMap").onclick=enterMap;
-
-/* ---------- 遊戲流程 ---------- */
-function start(){
-  const c=db.chars.find(c=>c.id===db.sel);
-  if(!c)return alert("請先新增並選擇一個角色！");
-  ac=ac||new (window.AudioContext||window.webkitAudioContext)();
-  if(ac.state==="suspended")ac.resume();
-  qIdx=0;score=0;combo=0;maxCombo=0;correct=0;
-  show("game");
-  $("who").textContent=`${c.avatar} ${c.name}`;
-  $("mascot").textContent=c.avatar;
-  $("combo").textContent="";
-  next();
-}
-function next(){
-  if(qIdx>=TOTAL)return finish();
-  cur=makeQ();locked=false;qIdx++;
-  $("q").textContent=cur.text+" = ?";anim($("q"),"in");
-  $("prog").textContent=`第 ${qIdx}/${TOTAL} 題`;
-  $("pfill").style.width=((qIdx-1)/TOTAL*100)+"%";
-  $("sc").textContent=`⭐ ${score}`;
-  $("msg").textContent="";
-  $("opts").innerHTML=cur.opts.map(o=>`<button data-v="${o}">${o}</button>`).join("");
-  tLeft=TIME;tick();
-  clearInterval(timer);
-  timer=setInterval(()=>{
-    tLeft-=.1;tick();
-    if(tLeft<=3&&Math.abs(tLeft-Math.round(tLeft))<.05)sfx.tick();
-    if(tLeft<=0){clearInterval(timer);answer(null)}
-  },100);
 }
 function tick(){
   $("tfill").style.width=Math.max(0,tLeft/TIME*100)+"%";
   $("tbar").classList.toggle("low",tLeft<=3);
 }
-function answer(btn){
-  if(locked)return;locked=true;clearInterval(timer);
-  const ok=btn&&+btn.dataset.v===cur.ans;
-  const mascot=$("mascot");
-  if(ok){
-    correct++;combo++;maxCombo=Math.max(maxCombo,combo);
-    const speed=Math.max(1,Math.ceil(tLeft/TIME*5));
-    const cb=combo>=2?Math.min(combo-1,5)*2:0;
-    const gain=10+speed+cb;score+=gain;
-    btn.classList.add("right");
-    anim(mascot,"hop");floatText("+"+gain,btn);buzz(30);
-    if(combo>=2){sfx.combo(combo);$("combo").textContent=`🔥 連擊 x${combo}`;anim($("combo"),"pop")}
-    else sfx.right();
-    $("msg").textContent=["太棒了！🎉","答對了！⭐","你好厲害！👏","讚喔！💪"][rnd(0,3)]+(speed>=4?" ⚡超快！":"");
-    if(combo===3||combo===5||combo===8)confetti(20);
-  }else{
-    combo=0;$("combo").textContent="";
-    if(btn)btn.classList.add("wrong");
-    [...$("opts").children].find(b=>+b.dataset.v===cur.ans).classList.add("right");
-    anim(mascot,"shake");sfx.wrong();buzz([80,40,80]);
-    $("msg").textContent=(btn?"再接再厲！":"時間到！")+`答案是 ${cur.ans}`;
+async function battle(mon,mode,boss){
+  const c=me(),M=$("bMsg"),mm=$("mon");
+  show("battle");
+  let mhp=mon.hp;
+  mm.textContent=mon.e;mm.className="";$("mhp").style.width="100%";
+  $("bq").textContent="";$("bopts").innerHTML="";$("flee").disabled=true;
+  updateStatus($("bStatus"));
+  await say(M,boss?`${mon.n}擋住了去路！`:`${mon.n}出現了！`,900);
+  let result="win";
+  while(true){
+    await say(M,"請解開算式，發動攻擊！",200);
+    const r=await ask(mode);
+    if(r.flee){await say(M,`${c.name}逃跑了！`,600);result="flee";break}
+    if(r.ok){
+      const dmg=r.fast?2:1;
+      mhp=Math.max(0,mhp-dmg);
+      (r.fast?sfx.crit:sfx.hit)();
+      mm.className="";void mm.offsetWidth;mm.className="hit";
+      $("mhp").style.width=(mhp/mon.hp*100)+"%";
+      await say(M,(r.fast?"會心一擊！":"")+`${c.name}的攻擊！${mon.n}受到了 ${dmg} 點傷害！`,700);
+      if(mhp<=0){mm.className="die";await wait(700);break}
+    }else{
+      const d=boss?rnd(5,7):rnd(3,5);
+      hp=Math.max(0,hp-d);sfx.hurt();
+      const bs=$("bscene");bs.classList.remove("shake");void bs.offsetWidth;bs.classList.add("shake");
+      updateStatus($("bStatus"));
+      await say(M,(r.timeout?"時間到了！":"答錯了！")+`正確答案是 ${r.ans}。${mon.n}的攻擊！${c.name}受到了 ${d} 點傷害！`,900);
+      if(hp<=0){result="lose";break}
+    }
   }
-  $("sc").textContent=`⭐ ${score}`;
-  $("pfill").style.width=(qIdx/TOTAL*100)+"%";
-  setTimeout(next,ok?800:1600);
+  if(result==="win"){
+    const gain=boss?20:5,before=lvInfo(c.exp).lv;
+    sfx.win();c.exp+=gain;c.kills++;
+    await say(M,`打倒了${mon.n}！獲得 ${gain} 點經驗值！`,900);
+    const after=lvInfo(c.exp).lv;
+    if(after>before){hp=maxHP(after);sfx.lvup();await say(M,`🎉 ${c.name}升級了！Lv ${after}！最大 HP 增加到 ${maxHP(after)}，HP 全部恢復！`,1100)}
+    let allNew=false;
+    if(boss&&!c.cleared[mode]){
+      c.cleared[mode]=true;
+      await say(M,`${CASTLES[mode].name}解放了！`,900);
+      allNew=MODES.every(m=>c.cleared[m]);
+    }
+    save();
+    show("world");updateStatus($("wStatus"));
+    if(allNew){confetti(80);sfx.win();await say($("wMsg"),"三位魔王都被打倒了！世界恢復了和平。你就是真正的勇者！🎊",1500)}
+    else $("wMsg").textContent="繼續冒險吧！";
+  }else if(result==="lose"){
+    sfx.lose();
+    await say(M,`${c.name}倒下了……`,1000);
+    hp=maxHP(lvInfo(c.exp).lv);P={r:6,c:5};
+    save();show("world");updateStatus($("wStatus"));
+    await say($("wMsg"),"被旅館的人救了回來，HP 完全恢復了！下次再挑戰吧！",900);
+    $("wMsg").textContent="繼續冒險吧！";
+  }else{
+    show("world");updateStatus($("wStatus"));$("wMsg").textContent="繼續冒險吧！";
+  }
+  return result;
 }
-$("opts").onclick=e=>{if(e.target.dataset.v!==undefined)answer(e.target)};
-
-function finish(){
-  const c=db.chars.find(c=>c.id===db.sel);
-  const newBest=score>c.best;
-  c.plays++;if(newBest)c.best=score;save();
-  const rank=[...db.chars].sort((a,b)=>b.best-a.best).findIndex(x=>x===c)+1;
-  const n=correct===TOTAL?3:correct>=8?3:correct>=5?2:1;
-  $("endTitle").textContent=correct===TOTAL?"🎊 全部答對！太神啦！":correct>=7?"🎉 很不錯喔！":"💪 繼續加油！";
-  $("endStars").textContent="⭐".repeat(n)+"☆".repeat(3-n);
-  $("endScore").textContent=score+" 分";
-  $("endInfo").textContent=`答對 ${correct}/${TOTAL} 題，最高連擊 ${maxCombo}。`+(newBest?" 🆕 破你自己的紀錄啦！":` 你的最高分是 ${c.best} 分。`)+` 目前排行榜第 ${rank} 名`;
-  show("end");
-  if(n>=2||newBest){sfx.win();confetti(60)}else sfx.ok();
-}
-$("again").onclick=start;
-$("home2").onclick=()=>{clearInterval(timer);render();show("login")};
+$("enter").onclick=enterWorld;
 render();
 </script>
 </body>
