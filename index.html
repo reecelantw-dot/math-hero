@@ -222,7 +222,10 @@ function say(el,text,hold=700){
     el.onclick=()=>{if(i<ch.length){i=ch.length;done()}};
   });
 }
-function show(id){["login","world","battle"].forEach(x=>$(x).classList.toggle("hide",x!==id))}
+function show(id){
+  ["login","world","battle"].forEach(x=>$(x).classList.toggle("hide",x!==id));
+  if(id==="world"&&!worldOn){worldOn=true;requestAnimationFrame(loop)}   // 戰鬥回來後重啟走路迴圈
+}
 
 /* ================= 登入 / 選角 ================= */
 function render(){
