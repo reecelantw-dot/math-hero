@@ -53,6 +53,14 @@
   .dpad button{padding:0;font-size:26px;touch-action:none}
   .side{display:flex;flex-direction:column;gap:10px}
 
+  #vbar{margin-bottom:12px}
+  #bToggle{width:100%}
+  #palette{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+  #palette button{padding:4px 8px;font-size:22px;line-height:1.15;min-width:56px}
+  #palette button small{display:block;font-size:11px;color:#ffd84a}
+  #palette button.sel{border-color:#ffd84a;background:#222}
+  canvas{touch-action:none}
+
   /* 戰鬥 */
   .bscene{height:200px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;background:radial-gradient(#223 0,#000 75%)}
   .bscene.shake{animation:shake .4s}
@@ -108,6 +116,10 @@
     <div class="win status" id="wStatus"></div>
     <canvas id="cv" width="480" height="352"></canvas>
     <div class="win msgwin" id="wMsg"></div>
+    <div id="vbar" class="hide">
+      <button id="bToggle">🔨 建造模式</button>
+      <div id="palette" class="hide"></div>
+    </div>
     <div class="ctrl">
       <div class="side">
         <button id="back">← 換勇者</button>
@@ -148,7 +160,7 @@ const CASTLES={
 };
 const MONS=[{n:"史萊姆",e:"💧",hp:3},{n:"蝙蝠",e:"🦇",hp:3},{n:"毒蛇",e:"🐍",hp:4},{n:"大蜘蛛",e:"🕷️",hp:4},{n:"幽靈",e:"👻",hp:4}];
 const MODES=["add","sub","mul"];
-// T 樹  W 水  . 草地  = 道路  H 旅館  1 加法城  2 減法城  3 乘法城
+// T 樹  W 水  . 草地  = 道路  V 村莊入口  1 加法城  2 減法城  3 乘法城
 const MAP=[
 "TTTTTTTTTTTTTTT",
 "T..1..T..2..T3T",
@@ -156,13 +168,35 @@ const MAP=[
 "T.TT..WW......T",
 "T......WW.....T",
 "T..===.....TT.T",
-"T..=H=........T",
+"T..=V=........T",
 "T..===..TT....T",
 "T.......TT.WW.T",
 "T..........WW.T",
 "TTTTTTTTTTTTTTT"];
 const COLS=15,ROWS=11,TS=32,TIME=12;
 const CASTLE_CH={"1":"add","2":"sub","3":"mul"};
+// 村莊：G 是出口，只有 . 可以蓋建築
+const VMAP=[
+"TTTTTTTTTTTTTTT",
+"T.............T","T.............T","T.............T","T.............T",
+"T......=......T","T......=......T","T......=......T","T......=......T","T......=......T",
+"TTTTTTTGTTTTTTT"];
+const BTYPES={
+  house:{e:"🏠",n:"民宅",cost:10},
+  hut:{e:"🛖",n:"木屋",cost:8},
+  shop:{e:"🏪",n:"商店",cost:15},
+  tree:{e:"🌳",n:"大樹",cost:3},
+  flower:{e:"🌷",n:"花園",cost:4,walk:true},
+  fountain:{e:"⛲",n:"噴泉",cost:18},
+  tower:{e:"🗼",n:"高塔",cost:30},
+  castle:{e:"🏰",n:"城堡",cost:40},
+  inn:{e:"🏨",n:"旅館",cost:25,walk:true,heal:true}
+};
+const uid=()=>Date.now()+Math.floor(Math.random()*1e6);
+function defaultVillage(){
+  return [["inn",3,6],["house",2,3],["house",2,10],["tree",1,1],["tree",1,13],["tree",8,2],["tree",8,12],["flower",5,4],["flower",5,10]]
+    .map(([t,r,c])=>({id:uid(),t,r,c}));
+}
 const walkable=ch=>ch!=="T"&&ch!=="W";
 const need=l=>10+l*8;
 const maxHP=l=>20+l*6;
@@ -173,7 +207,7 @@ const rnd=(a,b)=>Math.floor(Math.random()*(b-a+1))+a;
 const esc=s=>s.replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 let db;try{db=JSON.parse(localStorage.getItem("mathHero"))}catch(e){}
 db=db||{chars:[],sel:null,mute:false};
-db.chars.forEach(c=>{c.exp=c.exp||0;c.kills=c.kills||0;c.cleared=c.cleared||{}});
+db.chars.forEach(c=>{c.exp=c.exp||0;c.kills=c.kills||0;c.cleared=c.cleared||{};if(c.gold===undefined)c.gold=20;if(!c.village)c.village=defaultVillage()});
 const save=()=>{try{localStorage.setItem("mathHero",JSON.stringify(db))}catch(e){}};
 const me=()=>db.chars.find(c=>c.id===db.sel);
 let avatar=AVATARS[0];
@@ -243,7 +277,7 @@ $("add").onclick=()=>{
   const n=$("name").value.trim();
   if(!n)return alert("請先輸入名字喔！");
   if(db.chars.some(c=>c.name===n))return alert("這個名字已經有囉！");
-  const c={id:Date.now(),name:n,avatar,exp:0,kills:0,cleared:{}};
+  const c={id:Date.now(),name:n,avatar,exp:0,kills:0,cleared:{},gold:20,village:defaultVillage()};
   db.chars.push(c);db.sel=c.id;$("name").value="";$("addBox").open=false;save();render();
 };
 $("chars").onclick=e=>{
@@ -261,28 +295,35 @@ $("chars").onclick=e=>{
 
 /* ================= 世界地圖 ================= */
 const cv=$("cv"),ctx=cv.getContext("2d");
-let P={r:8,c:5},mv=null,busy=false,worldOn=false,hp=0,grace=3;
+let P={r:8,c:5},mv=null,busy=false,worldOn=false,hp=0,grace=3,area="world";
 let dirKey=null,dirPad=null;
 const DIRS={up:[-1,0],down:[1,0],left:[0,-1],right:[0,1]};
 
 function updateStatus(el){
   const c=me(),i=lvInfo(c.exp);
-  el.innerHTML=`<span>${c.avatar} ${esc(c.name)}</span><span>Lv <b>${i.lv}</b></span><span>HP <b>${hp}/${maxHP(i.lv)}</b></span><span>EXP <b>${i.cur}/${i.need}</b></span><span>城 <b>${MODES.filter(m=>c.cleared[m]).length}/3</b></span>`;
+  el.innerHTML=`<span>${c.avatar} ${esc(c.name)}</span><span>Lv <b>${i.lv}</b></span><span>HP <b>${hp}/${maxHP(i.lv)}</b></span><span>EXP <b>${i.cur}/${i.need}</b></span><span>城 <b>${MODES.filter(m=>c.cleared[m]).length}/3</b></span><span>💰 <b>${c.gold}</b></span>`;
 }
 function enterWorld(){
   const c=me();
   if(!c)return alert("請先登錄並選擇一位勇者！");
   initAudio();
   hp=maxHP(lvInfo(c.exp).lv);
-  P={r:8,c:5};mv=null;busy=false;grace=3;
+  P={r:8,c:5};mv=null;busy=false;grace=3;area="world";setBuild(false);$("vbar").classList.add("hide");
   show("world");updateStatus($("wStatus"));
   $("wMsg").textContent=c.kills?`歡迎回來，${c.name}！去打倒三座城堡的魔王吧！`:`${c.name}踏上了冒險的旅程！走進草地會遇到怪物，前往城堡打倒魔王吧！`;
   if(!worldOn){worldOn=true;requestAnimationFrame(loop)}
 }
+const baseMap=()=>area==="world"?MAP:VMAP;
+const bAt=(r,c)=>area==="village"?me().village.find(b=>b.r===r&&b.c===c):null;
+function canWalk(r,c){
+  if(!walkable(baseMap()[r][c]))return false;
+  const b=bAt(r,c);
+  return !b||!!BTYPES[b.t].walk;
+}
 function tryMove(dr,dc){
-  if(mv||busy)return;
+  if(mv||busy||buildMode)return;
   const nr=P.r+dr,nc=P.c+dc;
-  if(nr<0||nc<0||nr>=ROWS||nc>=COLS||!walkable(MAP[nr][nc]))return;
+  if(nr<0||nc<0||nr>=ROWS||nc>=COLS||!canWalk(nr,nc))return;
   mv={fr:P.r,fc:P.c,tr:nr,tc:nc,t0:performance.now()};
 }
 function loop(now){
@@ -299,31 +340,51 @@ function loop(now){
 const hash=(r,c)=>(r*73856093^c*19349663)>>>0;
 function emoji(e,x,y,s){ctx.font=`${s}px serif`;ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText(e,x,y)}
 function draw(now){
-  const c=me();
+  const c=me(),M=baseMap();
   for(let r=0;r<ROWS;r++)for(let q=0;q<COLS;q++){
-    const ch=MAP[r][q],x=q*TS,y=r*TS;
-    ctx.fillStyle=ch==="="?"#d8b26e":ch==="W"?"#3b78d8":"#5aa84a";
+    const ch=M[r][q],x=q*TS,y=r*TS;
+    ctx.fillStyle=ch==="="||ch==="G"?"#d8b26e":ch==="W"?"#3b78d8":"#5aa84a";
     ctx.fillRect(x,y,TS,TS);
     if(ch==="W"){ctx.fillStyle="#7fb2ff";const o=Math.sin(now/400+q+r)*3;ctx.fillRect(x+6+o,y+10,10,2);ctx.fillRect(x+16-o,y+22,10,2)}
-    else if(ch!=="="){if(hash(r,q)%4===0){ctx.fillStyle="#3f8a35";ctx.fillRect(x+8,y+20,2,5);ctx.fillRect(x+11,y+22,2,4);ctx.fillRect(x+22,y+8,2,5)}}
+    else if(ch!=="="&&ch!=="G"){if(hash(r,q)%4===0){ctx.fillStyle="#3f8a35";ctx.fillRect(x+8,y+20,2,5);ctx.fillRect(x+11,y+22,2,4);ctx.fillRect(x+22,y+8,2,5)}}
     if(ch==="T")emoji("🌲",x+16,y+17,28);
-    else if(ch==="H"){emoji("🏨",x+16,y+17,28)}
+    else if(ch==="V")emoji("🏘️",x+16,y+17,28);
     else if(CASTLE_CH[ch]){
       emoji("🏰",x+16,y+17,28);
       if(c.cleared[CASTLE_CH[ch]])emoji("✅",x+26,y+7,12);
     }
   }
+  const building=area==="village"&&buildMode;
+  if(building){ // 建造格線
+    ctx.strokeStyle="rgba(255,255,255,.25)";ctx.lineWidth=1;
+    for(let r=0;r<ROWS;r++)for(let q=0;q<COLS;q++)if(VMAP[r][q]===".")ctx.strokeRect(q*TS+.5,r*TS+.5,TS-1,TS-1);
+  }
+  if(area==="village")for(const b of c.village){
+    if(drag&&drag.b===b)continue;
+    emoji(BTYPES[b.t].e,b.c*TS+16,b.r*TS+17,28);
+  }
   // 標籤
   ctx.font="bold 11px sans-serif";ctx.textAlign="center";ctx.lineWidth=3;ctx.strokeStyle="#000";ctx.fillStyle="#fff";
+  const label=(t,q,r)=>{const y=(r+1)*TS+9;ctx.strokeText(t,q*TS+16,y);ctx.fillText(t,q*TS+16,y)};
   for(let r=0;r<ROWS;r++)for(let q=0;q<COLS;q++){
-    const ch=MAP[r][q],lb=ch==="H"?"旅館":CASTLE_CH[ch]?CASTLES[CASTLE_CH[ch]].name:null;
-    if(lb){const y=(r+1)*TS+9;ctx.strokeText(lb,q*TS+16,y);ctx.fillText(lb,q*TS+16,y)}
+    const ch=M[r][q];
+    if(ch==="V")label("村莊",q,r);
+    else if(CASTLE_CH[ch])label(CASTLES[CASTLE_CH[ch]].name,q,r);
+    else if(ch==="G"){ctx.strokeText("出口",q*TS+16,r*TS+20);ctx.fillText("出口",q*TS+16,r*TS+20)}
   }
+  if(area==="village")for(const b of c.village)if(b.t==="inn"&&!(drag&&drag.b===b))label("旅館",b.c,b.r);
   // 勇者
   let px=P.c*TS,py=P.r*TS,bob=0;
   if(mv){const k=Math.min(1,(now-mv.t0)/150);px=(mv.fc+(mv.tc-mv.fc)*k)*TS;py=(mv.fr+(mv.tr-mv.fr)*k)*TS;bob=-Math.abs(Math.sin(k*Math.PI))*4}
   ctx.fillStyle="rgba(0,0,0,.3)";ctx.beginPath();ctx.ellipse(px+16,py+27,10,4,0,0,7);ctx.fill();
   emoji(c.avatar,px+16,py+16+bob,26);
+  // 拖曳中的建築
+  if(drag&&hover){
+    const ok=buildable(hover.r,hover.c,drag.b);
+    ctx.fillStyle=ok?"rgba(80,255,120,.4)":"rgba(255,70,70,.4)";
+    ctx.fillRect(hover.c*TS,hover.r*TS,TS,TS);
+    ctx.globalAlpha=.85;emoji(BTYPES[drag.b.t].e,hover.c*TS+16,hover.r*TS+17,28);ctx.globalAlpha=1;
+  }
 }
 // 方向鍵 / D-pad
 const KEYMAP={ArrowUp:"up",ArrowDown:"down",ArrowLeft:"left",ArrowRight:"right",w:"up",s:"down",a:"left",d:"right"};
@@ -333,29 +394,42 @@ const dpad=$("dpad");
 dpad.addEventListener("pointerdown",e=>{const b=e.target.closest("button");if(b){dirPad=b.dataset.d;e.preventDefault()}});
 ["pointerup","pointercancel","pointerleave"].forEach(t=>dpad.addEventListener(t,()=>{dirPad=null}));
 dpad.addEventListener("contextmenu",e=>e.preventDefault());
-// 點地圖也能走
+// 點地圖：一般模式是走路，建造模式是放置 / 搬移 / 拆除
+const tileOf=e=>{const r=cv.getBoundingClientRect();return{r:Math.floor((e.clientY-r.top)/r.height*ROWS),c:Math.floor((e.clientX-r.left)/r.width*COLS)}};
 cv.addEventListener("pointerdown",e=>{
+  if(buildMode){buildDown(e);return}
   const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*COLS-P.c-.5,y=(e.clientY-r.top)/r.height*ROWS-P.r-.5;
   dirPad=Math.abs(x)>Math.abs(y)?(x>0?"right":"left"):(y>0?"down":"up");
 });
-["pointerup","pointercancel","pointerleave"].forEach(t=>cv.addEventListener(t,()=>{dirPad=null}));
+cv.addEventListener("pointermove",e=>{if(drag)hover=tileOf(e)});
+["pointerup","pointercancel","pointerleave"].forEach(t=>cv.addEventListener(t,e=>{dirPad=null;if(drag)buildUp(t==="pointerup")}));
 $("back").onclick=()=>{if(!busy){render();show("login")}};
 
 async function arrive(){
-  const ch=MAP[P.r][P.c],c=me();
+  const ch=baseMap()[P.r][P.c],c=me(),W=$("wMsg");
+  if(area==="village"){
+    if(ch==="G"){
+      busy=true;setBuild(false);area="world";$("vbar").classList.add("hide");P={r:6,c:5};
+      await say(W,"離開了村莊。",300);W.textContent="繼續冒險吧！";busy=false;grace=3;return;
+    }
+    const b=bAt(P.r,P.c);
+    if(b&&BTYPES[b.t].heal){
+      const m=maxHP(lvInfo(c.exp).lv);
+      if(hp<m){busy=true;await say(W,"旅館老闆：歡迎光臨！好好休息吧。",400);hp=m;sfx.heal();updateStatus($("wStatus"));await say(W,"HP 完全恢復了！",500);W.textContent="";busy=false}
+    }
+    return;
+  }
+  if(ch==="V"){
+    busy=true;area="village";P={r:9,c:7};$("vbar").classList.remove("hide");
+    await say(W,c.seenVillage?"歡迎回到村莊！":"歡迎來到村莊！走進旅館可以恢復 HP，按「🔨 建造模式」可以用金幣蓋房子、搬家！",c.seenVillage?300:900);
+    c.seenVillage=true;save();W.textContent="";busy=false;return;
+  }
   if(CASTLE_CH[ch]){
     busy=true;const m=CASTLE_CH[ch],cs=CASTLES[m];
-    await say($("wMsg"),`${c.name}走進了${cs.name}……`);
+    await say(W,`${c.name}走進了${cs.name}……`);
     const res=await battle(cs.boss,m,true);
     if(res!=="lose"){P.r++}   // 退回門外，避免重複觸發
     busy=false;grace=3;return;
-  }
-  if(ch==="H"){
-    busy=true;
-    await say($("wMsg"),"旅館老闆：歡迎光臨！好好休息吧。");
-    hp=maxHP(lvInfo(c.exp).lv);sfx.heal();updateStatus($("wStatus"));
-    await say($("wMsg"),"HP 完全恢復了！",900);
-    $("wMsg").textContent="繼續冒險吧！";busy=false;return;
   }
   if(grace>0){grace--;return}
   if(Math.random()<.12){
@@ -364,6 +438,54 @@ async function arrive(){
     await battle(m,mode,false);
     busy=false;grace=4;
   }
+}
+
+/* ================= 村莊建造 ================= */
+let buildMode=false,tool="move",drag=null,hover=null;
+const flash=t=>{$("wMsg").onclick=null;$("wMsg").textContent=t};
+const buildable=(r,c,ign)=>r>=0&&c>=0&&r<ROWS&&c<COLS&&VMAP[r][c]==="."&&!(P.r===r&&P.c===c)&&!me().village.some(b=>b!==ign&&b.r===r&&b.c===c);
+function setBuild(on){
+  buildMode=on;drag=null;hover=null;
+  $("palette").classList.toggle("hide",!on);
+  $("bToggle").textContent=on?"✅ 完成建造":"🔨 建造模式";
+  if(on)renderPalette();
+}
+function renderPalette(){
+  $("palette").innerHTML=Object.entries(BTYPES).map(([k,b])=>`<button data-t="${k}" class="${tool===k?"sel":""}">${b.e}<small>${b.cost}💰</small></button>`).join("")+
+    `<button data-t="move" class="${tool==="move"?"sel":""}">✋<small>搬移</small></button><button data-t="del" class="${tool==="del"?"sel":""}">🗑<small>拆除</small></button>`;
+}
+$("bToggle").onclick=()=>{
+  if(mv||busy)return;
+  setBuild(!buildMode);
+  flash(buildMode?"建造模式！選一種建築，點空草地放置。拖曳建築可以搬家，🗑 可以拆除（退回一半金幣）。":"");
+};
+$("palette").onclick=e=>{
+  const b=e.target.closest("button");if(!b)return;
+  tool=b.dataset.t;renderPalette();
+  flash(BTYPES[tool]?`${BTYPES[tool].n}（${BTYPES[tool].cost}💰）：點空草地蓋下去。`:tool==="del"?"拆除：點一棟建築把它拆掉，退回一半金幣。":"搬移：按住建築拖到新的位置再放開。");
+};
+function buildDown(e){
+  const t=tileOf(e),c=me();
+  if(t.r<0||t.c<0||t.r>=ROWS||t.c>=COLS)return;
+  const b=c.village.find(x=>x.r===t.r&&x.c===t.c);
+  if(tool==="del"){
+    if(b){c.village=c.village.filter(x=>x!==b);const back=Math.floor(BTYPES[b.t].cost/2);c.gold+=back;sfx.hit();save();updateStatus($("wStatus"));flash(`拆掉了${BTYPES[b.t].n}，退回 ${back} 金幣。`)}
+    return;
+  }
+  if(b){drag={b};hover=t;try{cv.setPointerCapture(e.pointerId)}catch(_){}return}
+  if(BTYPES[tool]){
+    const bt=BTYPES[tool];
+    if(!buildable(t.r,t.c))return flash("這裡不能蓋，請選空的草地。");
+    if(c.gold<bt.cost)return flash(`金幣不夠！${bt.n}要 ${bt.cost} 金幣，打怪可以賺更多。`);
+    c.gold-=bt.cost;c.village.push({id:uid(),t:tool,r:t.r,c:t.c});
+    sfx.heal();save();updateStatus($("wStatus"));flash(`蓋好了${bt.n}！`);
+  }
+}
+function buildUp(commit){
+  const d=drag;drag=null;
+  if(!d||!commit||!hover)return;
+  if(buildable(hover.r,hover.c,d.b)){d.b.r=hover.r;d.b.c=hover.c;sfx.step();save();flash(`${BTYPES[d.b.t].n}搬好了！`)}
+  else flash("那裡不能放，建築回到原來的位置。");
 }
 
 /* ================= 戰鬥 ================= */
@@ -439,9 +561,9 @@ async function battle(mon,mode,boss){
     }
   }
   if(result==="win"){
-    const gain=boss?20:5,before=lvInfo(c.exp).lv;
-    sfx.win();c.exp+=gain;c.kills++;
-    await say(M,`打倒了${mon.n}！獲得 ${gain} 點經驗值！`,900);
+    const gain=boss?20:5,gold=boss?40:rnd(6,10),before=lvInfo(c.exp).lv;
+    sfx.win();c.exp+=gain;c.gold+=gold;c.kills++;
+    await say(M,`打倒了${mon.n}！獲得 ${gain} 點經驗值和 ${gold} 金幣！`,900);
     const after=lvInfo(c.exp).lv;
     if(after>before){hp=maxHP(after);sfx.lvup();await say(M,`🎉 ${c.name}升級了！Lv ${after}！最大 HP 增加到 ${maxHP(after)}，HP 全部恢復！`,1100)}
     let allNew=false;
