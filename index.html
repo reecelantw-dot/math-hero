@@ -22,9 +22,6 @@
   .char{display:flex;align-items:center;gap:6px;padding:8px 12px;border-radius:14px;background:#f1f3f5;cursor:pointer;border:3px solid transparent}
   .char.on{border-color:#fb8500;background:#fff3d6}
   .char .x{color:#c00;font-size:14px;margin-left:4px}
-  .modes{display:flex;gap:8px;margin:12px 0}
-  .modes button{flex:1;background:#e9ecef}
-  .modes button.on{background:#8ecae6}
   .big{width:100%;font-size:22px;padding:14px;background:#fb8500;color:#fff;animation:pulse 1.6s infinite}
   @keyframes pulse{50%{transform:scale(1.03)}}
 
@@ -58,6 +55,45 @@
   .confetti{position:fixed;top:-30px;font-size:26px;pointer-events:none;z-index:99;animation:fall linear forwards}
   @keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
 
+
+  /* 登入頁 */
+  .logo{text-align:center;font-size:72px;animation:bob 1.6s ease-in-out infinite}
+  @keyframes bob{50%{transform:translateY(-10px)}}
+  .subtitle{text-align:center;margin:-8px 0 16px;color:#555}
+  .pick{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:10px}
+  .pick .char{flex-direction:column;gap:2px;padding:12px 6px;position:relative;font-weight:bold;text-align:center;word-break:break-all}
+  .pick .char .av{font-size:44px;line-height:1.1}
+  .pick .char .x{position:absolute;top:4px;right:8px}
+  .pick .char.on .av{animation:hop .6s infinite}
+  details summary{cursor:pointer;font-weight:bold;font-size:18px}
+  details[open] summary{margin-bottom:10px}
+
+  /* 關卡地圖 */
+  .maphead{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;font-weight:bold;font-size:18px}
+  .scene{position:relative;height:300px;border-radius:20px;overflow:hidden;background:linear-gradient(#7ec8f5,#d7f0ff 70%);box-shadow:0 4px 12px rgba(0,0,0,.15);margin-bottom:10px}
+  .sun{position:absolute;top:10px;right:16px;font-size:40px}
+  .cloud{position:absolute;font-size:36px;opacity:.9;animation:drift linear infinite}
+  @keyframes drift{from{transform:translateX(-80px)}to{transform:translateX(640px)}}
+  .hills{position:absolute;left:0;right:0;bottom:60px;height:80px;background:radial-gradient(ellipse at 20% 100%,#95d5b2 55%,transparent 56%),radial-gradient(ellipse at 70% 100%,#74c69d 55%,transparent 56%);}
+  .ground{position:absolute;left:0;right:0;bottom:0;height:76px;background:linear-gradient(#52b788 0 45%,#e9c46a 45%)}
+  .house{position:absolute;bottom:62px;width:96px;height:112px;transform:translateX(-50%);cursor:pointer;transition:transform .15s}
+  .house:hover{transform:translateX(-50%) scale(1.05)}
+  .house.disabled{pointer-events:none}
+  .roof{position:absolute;top:0;left:-8px;width:0;height:0;border-left:56px solid transparent;border-right:56px solid transparent;border-bottom:44px solid var(--roof)}
+  .hbody{position:absolute;top:44px;left:0;width:96px;height:68px;background:var(--body);border-radius:0 0 6px 6px}
+  .door{position:absolute;bottom:0;left:50%;width:30px;height:46px;margin-left:-15px;background:#7f5539;border-radius:15px 15px 0 0;transition:background .3s}
+  .door::after{content:"";position:absolute;right:5px;top:24px;width:5px;height:5px;border-radius:50%;background:#ffd166}
+  .house.open .door{background:#ffd166;box-shadow:0 0 14px #ffd166}
+  .house.open .door::after{display:none}
+  .sign{position:absolute;top:-30px;left:50%;transform:translateX(-50%);background:#fff;border-radius:10px;padding:2px 10px;font-weight:bold;font-size:15px;white-space:nowrap;box-shadow:0 2px 4px rgba(0,0,0,.2)}
+  .hero{position:absolute;bottom:22px;left:-12%;width:60px;margin-left:-30px;text-align:center;z-index:5;pointer-events:none}
+  .hero .em{display:inline-block;font-size:52px;line-height:1}
+  .hero.walking .em{animation:walk .28s infinite}
+  @keyframes walk{0%,100%{transform:translateY(0) rotate(-6deg)}50%{transform:translateY(-9px) rotate(6deg)}}
+  .hero.enter .em{animation:enter .6s forwards}
+  @keyframes enter{to{transform:translateY(-34px) scale(.25);opacity:0}}
+  .hint{text-align:center;color:#555;margin:6px 0 0;font-size:15px}
+
   table{width:100%;border-collapse:collapse}
   td,th{padding:8px 4px;text-align:center;border-bottom:1px solid #eee}
   .hide{display:none}
@@ -70,34 +106,49 @@
 <div class="wrap">
   <h1>🌟 數學小勇者 🌟</h1>
 
-  <!-- 首頁 -->
-  <div id="home">
+  <!-- 登入 / 選角頁 -->
+  <div id="login">
+    <div class="logo">🦸</div>
+    <p class="subtitle">選一個角色，開始冒險吧！</p>
     <div class="card">
-      <h2>1. 選擇角色</h2>
-      <div class="chars" id="chars"></div>
-      <div id="noChar" class="msg">還沒有角色，先在下面新增一個吧！</div>
+      <h2>👤 選擇角色</h2>
+      <div class="pick" id="chars"></div>
+      <div id="noChar" class="msg">還沒有角色，先新增一個吧！</div>
     </div>
     <div class="card">
-      <h2>➕ 新增角色</h2>
-      <input id="name" maxlength="8" placeholder="輸入名字（最多 8 字）">
-      <div class="avatars" id="avatars"></div>
-      <button id="add">新增角色</button>
+      <details id="addBox">
+        <summary>➕ 新增角色</summary>
+        <input id="name" maxlength="8" placeholder="輸入名字（最多 8 字）">
+        <div class="avatars" id="avatars"></div>
+        <button id="add">新增角色</button>
+      </details>
     </div>
-    <div class="card">
-      <h2>2. 選擇題目</h2>
-      <div class="modes" id="modes"></div>
-      <button class="big" id="start">開始挑戰！</button>
-    </div>
+    <button class="big" id="enter" style="margin-bottom:16px">🚪 進入遊戲</button>
     <div class="card">
       <h2>🏆 排行榜</h2>
       <div id="board"></div>
     </div>
   </div>
 
+  <!-- 關卡地圖 -->
+  <div id="map" class="hide">
+    <div class="maphead"><button class="sec" id="back">← 換角色</button><span id="mapWho"></span></div>
+    <div class="scene" id="scene">
+      <span class="sun">☀️</span>
+      <span class="cloud" style="top:18px;animation-duration:40s">☁️</span>
+      <span class="cloud" style="top:60px;animation-duration:55s;animation-delay:-20s">☁️</span>
+      <div class="hills"></div>
+      <div class="ground"></div>
+      <div id="houses"></div>
+      <div class="hero" id="hero"><span class="em" id="heroEm"></span></div>
+    </div>
+    <p class="hint">👆 點一間房子，角色就會走過去進入關卡！</p>
+  </div>
+
   <!-- 遊戲 -->
   <div id="game" class="hide">
     <div class="card">
-      <div class="top"><span id="who"></span><span id="sc"></span><button class="mute" id="mute">🔊</button></div>
+      <div class="top"><span id="who"></span><span id="sc"></span><span><button class="mute" id="mute">🔊</button> <button class="mute" id="quit">🚪</button></span></div>
       <div class="pbar"><i id="pfill"></i></div>
       <div class="top" style="font-size:14px;color:#777"><span id="prog"></span><span>⏱ 答得越快分數越高</span></div>
       <div class="stage"><span id="mascot"></span><span id="combo"></span></div>
@@ -116,20 +167,27 @@
       <div class="score" id="endScore"></div>
       <p id="endInfo"></p>
       <button class="big" id="again">再玩一次</button>
-      <p><button class="sec" id="home2">回首頁看排行榜</button></p>
+      <p><button class="sec" id="toMap">選其他關卡</button> <button class="sec" id="home2">回首頁看排行榜</button></p>
     </div>
   </div>
 </div>
 
 <script>
 const AVATARS=["🦊","🐱","🐶","🐼","🐰","🐯","🦁","🐸","🐵","🦄","🐧","🐲"];
-const MODES={add:"➕ 加法",sub:"➖ 減法",mul:"✖️ 九九乘法"};
+const LEVELS=[
+  {k:"add",name:"➕ 加法村",x:22,roof:"#0096c7",body:"#90e0ef"},
+  {k:"sub",name:"➖ 減法屋",x:50,roof:"#e76f51",body:"#ffd6a5"},
+  {k:"mul",name:"✖️ 乘法堡",x:78,roof:"#7b2cbf",body:"#cdb4db"}
+];
 const TOTAL=10, TIME=12; // 每題秒數
 const $=id=>document.getElementById(id);
-let db=JSON.parse(localStorage.getItem("mathHero")||'{"chars":[],"sel":null,"mute":false}');
+let db;
+try{db=JSON.parse(localStorage.getItem("mathHero"))}catch(e){}
+db=db||{chars:[],sel:null,mute:false};
 let avatar=AVATARS[0], mode="mul";
+let walking=false;
 let cur,qIdx,score,locked,combo,correct,maxCombo,timer,tLeft;
-const save=()=>localStorage.setItem("mathHero",JSON.stringify(db));
+const save=()=>{try{localStorage.setItem("mathHero",JSON.stringify(db))}catch(e){}};
 const esc=s=>s.replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const rnd=(a,b)=>Math.floor(Math.random()*(b-a+1))+a;
 
@@ -175,23 +233,21 @@ function anim(el,cls){el.classList.remove(cls);void el.offsetWidth;el.classList.
 /* ---------- 首頁 ---------- */
 function render(){
   $("avatars").innerHTML=AVATARS.map(a=>`<span class="${a===avatar?"on":""}" data-a="${a}">${a}</span>`).join("");
-  $("chars").innerHTML=db.chars.map(c=>`<div class="char ${c.id===db.sel?"on":""}" data-id="${c.id}">${c.avatar} ${esc(c.name)}<span class="x" data-del="${c.id}">✕</span></div>`).join("");
+  $("chars").innerHTML=db.chars.map(c=>`<div class="char ${c.id===db.sel?"on":""}" data-id="${c.id}"><span class="av">${c.avatar}</span>${esc(c.name)}<span class="x" data-del="${c.id}">✕</span></div>`).join("");
   $("noChar").classList.toggle("hide",db.chars.length>0);
-  $("modes").innerHTML=Object.entries(MODES).map(([k,v])=>`<button class="${k===mode?"on":""}" data-m="${k}">${v}</button>`).join("");
   const r=[...db.chars].sort((a,b)=>b.best-a.best||b.plays-a.plays);
   $("board").innerHTML=r.length?`<table><tr><th>名次</th><th>角色</th><th>最高分</th><th>次數</th></tr>`+
     r.map((c,i)=>`<tr><td>${["🥇","🥈","🥉"][i]||i+1}</td><td>${c.avatar} ${esc(c.name)}</td><td>${c.best}</td><td>${c.plays}</td></tr>`).join("")+`</table>`:"還沒有紀錄";
   $("mute").textContent=db.mute?"🔇":"🔊";
 }
 $("avatars").onclick=e=>{if(e.target.dataset.a){avatar=e.target.dataset.a;render()}};
-$("modes").onclick=e=>{if(e.target.dataset.m){mode=e.target.dataset.m;render()}};
 $("mute").onclick=()=>{db.mute=!db.mute;save();render()};
 $("add").onclick=()=>{
   const n=$("name").value.trim();
   if(!n)return alert("請先輸入名字喔！");
   if(db.chars.some(c=>c.name===n))return alert("這個名字已經有囉！");
   const c={id:Date.now(),name:n,avatar,best:0,plays:0};
-  db.chars.push(c);db.sel=c.id;$("name").value="";save();render();
+  db.chars.push(c);db.sel=c.id;$("name").value="";$("addBox").open=false;save();render();
 };
 $("chars").onclick=e=>{
   if(e.target.dataset.del){
@@ -219,7 +275,49 @@ function makeQ(){
   }
   return{text,ans,opts:[...s].sort(()=>Math.random()-.5)};
 }
-function show(id){["home","game","end"].forEach(x=>$(x).classList.toggle("hide",x!==id))}
+function show(id){["login","map","game","end"].forEach(x=>$(x).classList.toggle("hide",x!==id))}
+
+/* ---------- 關卡地圖 ---------- */
+function enterMap(){
+  const c=db.chars.find(c=>c.id===db.sel);
+  if(!c)return alert("請先新增並選擇一個角色！");
+  clearInterval(timer);walking=false;
+  show("map");
+  $("mapWho").textContent=`${c.avatar} ${c.name}`;
+  $("heroEm").textContent=c.avatar;
+  $("houses").innerHTML=LEVELS.map(l=>`<div class="house" data-k="${l.k}" style="left:${l.x}%;--roof:${l.roof};--body:${l.body}"><div class="sign">${l.name}</div><div class="roof"></div><div class="hbody"></div><div class="door"></div></div>`).join("");
+  const hero=$("hero");
+  hero.className="hero";hero.style.transition="none";hero.style.left="-8%";
+  void hero.offsetWidth;
+  walkTo(8,()=>{});
+}
+function walkTo(pct,done){
+  const hero=$("hero");
+  const cur=parseFloat(hero.style.left)||0;
+  const ms=Math.max(500,Math.abs(pct-cur)*45);
+  hero.classList.add("walking");
+  hero.style.transition=`left ${ms}ms linear`;
+  hero.style.left=pct+"%";
+  setTimeout(()=>{hero.classList.remove("walking");done()},ms);
+}
+$("houses").onclick=e=>{
+  const h=e.target.closest(".house");
+  if(!h||walking)return;
+  walking=true;ac=ac||new (window.AudioContext||window.webkitAudioContext)();
+  if(ac.state==="suspended")ac.resume();
+  const lv=LEVELS.find(l=>l.k===h.dataset.k);
+  walkTo(lv.x,()=>{
+    h.classList.add("open");sfx.ok();
+    setTimeout(()=>{
+      $("hero").classList.add("enter");
+      setTimeout(()=>{mode=lv.k;walking=false;start()},650);
+    },350);
+  });
+};
+$("enter").onclick=enterMap;
+$("back").onclick=()=>{if(!walking){render();show("login")}};
+$("quit").onclick=enterMap;
+$("toMap").onclick=enterMap;
 
 /* ---------- 遊戲流程 ---------- */
 function start(){
@@ -296,9 +394,8 @@ function finish(){
   show("end");
   if(n>=2||newBest){sfx.win();confetti(60)}else sfx.ok();
 }
-$("start").onclick=start;
 $("again").onclick=start;
-$("home2").onclick=()=>{clearInterval(timer);render();show("home")};
+$("home2").onclick=()=>{clearInterval(timer);render();show("login")};
 render();
 </script>
 </body>
