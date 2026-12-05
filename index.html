@@ -181,6 +181,7 @@
           <div id="palette" class="hide"></div>
         </div>
       </div>
+      <div id="questBox" class="win" style="margin-top:8px;font-size:13px;padding:6px 10px"></div>
       <div id="skillBox" class="win" style="margin-top:8px;font-size:13px;padding:6px 10px"></div>
       <div id="menu" class="win hide" style="margin-top:8px"><div id="menuTitle"></div><div id="menuBtns"></div></div>
     </div>
@@ -398,7 +399,7 @@ function say(el,text,hold=700){
 function show(id){
   ["login","world","battle"].forEach(x=>$(x).classList.toggle("hide",x!==id));
   document.querySelector(".wrap").classList.toggle("gamewrap",id!=="login");
-  if(id==="world"&&me()){updateBook();updateSkills()}
+  if(id==="world"&&me()){updateBook();updateSkills();updateQuest()}
   if(id==="world"&&!worldOn){worldOn=true;requestAnimationFrame(loop)}   // 戰鬥回來後重啟走路迴圈
 }
 
@@ -484,12 +485,33 @@ function vRandCell(self){
   for(let i=0;i<60;i++){const r=rnd(1,ROWS-2),c=rnd(1,COLS-2);if(vFree(r,c,self))return{r,c}}
   return null;
 }
-function syncVill(){
-  const c=me(),n=Math.min(8,c.village.filter(b=>b.t==="house").length+(lvl(c,"inn")?1:0)+(lvl(c,"shop")?1:0));
-  while(vill.length>n)vill.pop();
-  while(vill.length<n){const p=vRandCell();if(!p)break;const i=vill.length;vill.push({i,e:VFACES[i%VFACES.length],r:p.r,c:p.c,t0:0,next:performance.now()+rnd(300,1500)})}
+// 村民會隨機出現、過一陣子離開；有些會給任務（頭上有 ❗）
+let nextSpawn=0;
+function mkQuest(){
+  if(Math.random()<.45){const n=rnd(3,5);return{type:"kill",n,gold:n*6,potion:Math.random()<.4?1:0,text:`打倒 ${n} 隻怪物`}}
+  const m=MODES[rnd(0,MODES.length-1)],n=rnd(5,8);
+  return{type:"correct",mode:m,n,gold:n*5,potion:Math.random()<.4?1:0,text:`答對 ${n} 題${MODENAME[m]}題`};
+}
+const rewardText=q=>`${q.gold}💰${q.potion?" + 1 瓶補血藥":""}`;
+function questProgress(c,type,mode){
+  const q=c.quest;if(!q||q.p>=q.n)return"";
+  if(q.type!==type||(type==="correct"&&q.mode!==mode))return"";
+  q.p++;
+  return q.p>=q.n?"📜 任務完成了！回村莊找村民領獎勵吧！":"";
+}
+function updateQuest(){
+  const q=me().quest;
+  $("questBox").innerHTML=q?`<div style="color:#ffd84a;margin-bottom:2px">📜 任務</div>${q.text}<br>進度 ${Math.min(q.p,q.n)}/${q.n}${q.p>=q.n?"　✅ 可領獎":""}`:`<div style="color:#ffd84a">📜 任務</div>找村莊裡頭上有 ❗ 的村民接任務`;
+}
+function spawnVill(now){
+  const p=vRandCell();if(!p)return;
+  const i=rnd(0,VFACES.length-1);
+  vill.push({i,e:VFACES[i],r:p.r,c:p.c,t0:0,next:now+rnd(300,1500),exp:now+rnd(40000,90000),quest:Math.random()<.7?mkQuest():null});
 }
 function updVill(now){
+  const c=me(),cap=Math.min(6,2+c.village.filter(b=>b.t==="house").length+(lvl(c,"inn")?1:0));
+  if(!busy){for(let k=vill.length-1;k>=0;k--)if(now>vill[k].exp)vill.splice(k,1)}   // 時間到，村民離開
+  if(vill.length<Math.min(2,cap)||(vill.length<cap&&now>nextSpawn)){spawnVill(now);nextSpawn=now+rnd(5000,14000)}
   for(const v of vill){
     if(v.tr!==undefined){if(now-v.t0>=300){v.r=v.tr;v.c=v.tc;v.tr=undefined}else continue}
     if(!vFree(v.r,v.c,v)){const p=vRandCell(v);if(p){v.r=p.r;v.c=p.c}}   // 被新蓋的建築壓到就搬走
@@ -501,7 +523,21 @@ function updVill(now){
   }
 }
 function vAt(r,c){return vill.find(v=>v.r===r&&v.c===c||v.tr===r&&v.tc===c)}
-function vTalk(v){flash(`${v.e} 村民：${VTALK[(v.i*3+((me().kills||0)>>2))%VTALK.length]}`)}
+async function vTalk(v){
+  if(busy)return;
+  const c=me(),q=c.quest;
+  if(!q&&!v.quest){flash(`${v.e} 村民：${VTALK[(v.i*3+((c.kills||0)>>2))%VTALK.length]}`);return}
+  busy=true;dirPad=null;let done="";
+  await openMenu(()=>done||(q?`${v.e} 📜 任務：${c.quest?c.quest.text:""}（${c.quest?Math.min(c.quest.p,c.quest.n):0}/${c.quest?c.quest.n:0}）`:`${v.e} 村民：${v.quest.text}　獎勵：${rewardText(v.quest)}`),()=>{
+    const cq=c.quest,it=[];
+    if(done)return it;
+    if(cq&&cq.p>=cq.n)it.push({label:`🎁 領取獎勵（${rewardText(cq)}）`,fn:()=>{c.gold+=cq.gold;if(cq.potion)c.potions=Math.min(9,c.potions+1);c.quest=null;sfx.win();save();updateStatus($("wStatus"));updateQuest();done="🎉 任務完成！謝謝你，勇者！"}});
+    else if(cq)it.push({label:"🗑 放棄這個任務",fn:()=>{c.quest=null;save();updateQuest();done="已放棄任務。"}});
+    else if(v.quest)it.push({label:"✅ 接受任務",fn:()=>{c.quest={...v.quest,p:0};v.quest=null;sfx.heal();save();updateQuest();done="接受了任務！到世界地圖冒險吧。"}});
+    return it;
+  });
+  busy=false;
+}
 function tryMove(dr,dc){
   if(mv||busy||buildMode)return;
   const nr=P.r+dr,nc=P.c+dc;
@@ -517,7 +553,7 @@ function loop(now){
     const d=dirPad||dirKey;
     if(d)tryMove(...DIRS[d]);
   }
-  if(area==="village"){syncVill();updVill(now)}
+  if(area==="village")updVill(now)
   fitCanvas();draw(now);
   requestAnimationFrame(loop);
 }
@@ -571,6 +607,7 @@ function draw(now){
     if(v.tr!==undefined){const k=Math.min(1,(now-v.t0)/300);x=(v.c+(v.tc-v.c)*k)*TS;y=(v.r+(v.tr-v.r)*k)*TS;bob=-Math.abs(Math.sin(k*Math.PI))*3}
     ctx.fillStyle="rgba(0,0,0,.25)";ctx.beginPath();ctx.ellipse(x+16,y+27,9,3.5,0,0,7);ctx.fill();
     emoji(v.e,x+16,y+16+bob,24);
+    if(v.quest&&!c.quest)emoji("❗",x+16,y-2+Math.sin(now/200)*2,16);
   }
   // 勇者
   let px=P.c*TS,py=P.r*TS,bob=0;
@@ -640,7 +677,7 @@ async function arrive(){
     return;
   }
   if(ch==="V"){
-    busy=true;area="village";lastB=null;vill=[];P={r:9,c:7};$("vbar").classList.remove("hide");
+    busy=true;area="village";lastB=null;vill=[];nextSpawn=0;P={r:9,c:7};$("vbar").classList.remove("hide");
     await say(W,c.seenVillage?`歡迎回到村莊！${bonusText(c)}`:"歡迎來到村莊！走進旅館可以恢復 HP，按「🔨 建造模式」可以用金幣蓋房子、搬家！",c.seenVillage?300:900);
     c.seenVillage=true;save();W.textContent="";busy=false;return;
   }
@@ -846,7 +883,8 @@ function ask(mode){
       let cleared=false;
       if(ok&&rev){cc.wrong=cc.wrong.filter(w=>w!==rev);cc.gold+=3;cleared=true}
       else if(!ok&&!rev){cc.wrong=cc.wrong||[];if(!cc.wrong.some(w=>w.mode===mode&&w.text===q.text)){cc.wrong.push({mode,text:q.text,ans:q.ans,opts:q.opts,chi:!!q.chi});if(cc.wrong.length>30)cc.wrong.shift()}}
-      const sk=recordSkill(cc,mode,ok);
+      let sk=recordSkill(cc,mode,ok);
+      if(ok){const qm=questProgress(cc,"correct",mode);if(qm)sk=(sk?sk+" ":"")+qm}
       save();updateBook();
       [...$("bopts").children].find(b=>b.dataset.v===String(q.ans)).classList.add("right");
       res({ok,fast:tLeft>=tMax*.6,timeout:!btn,ans:q.ans,cleared,sk});
@@ -899,8 +937,9 @@ async function battle(mon,mode,boss){
   }
   if(result==="win"){
     const gain=Math.round((boss?20:5)*T.rw),gold=Math.round((boss?40:rnd(6,10))*T.rw*goldMul(c)),before=lvInfo(c.exp).lv;
-    sfx.win();c.exp+=gain;c.gold+=gold;c.kills++;
+    sfx.win();c.exp+=gain;c.gold+=gold;c.kills++;const qk=questProgress(c,"kill");
     await say(M,`打倒了${nm}！獲得 ${gain} 點經驗值和 ${gold} 金幣！`,900);
+    if(qk)await say(M,qk,1000);
     const after=lvInfo(c.exp).lv;
     if(after>before){hp=maxHP(after);sfx.lvup();await say(M,`🎉 ${c.name}升級了！Lv ${after}！最大 HP 增加到 ${maxHP(after)}，HP 全部恢復！`,1100)}
     if(lvl(c,"castle")>=2){const mx=maxHP(lvInfo(c.exp).lv);if(hp<mx){hp=Math.min(mx,hp+3);await say(M,"城堡的力量回復了 3 點 HP。",600)}}
