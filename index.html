@@ -80,7 +80,7 @@
   @keyframes die{to{opacity:0;transform:translateY(30px) scale(.4)}}
   .hpbar{width:180px;height:10px;border:2px solid #fff;background:#300}
   .hpbar i{display:block;height:100%;background:#ff4d4d;transition:width .3s}
-  #bq{font-size:36px;text-align:center;margin:2px 0 8px;color:#ffd84a}
+  #bq{font-size:30px;line-height:1.3;text-align:center;margin:2px 0 8px;color:#ffd84a}
   .tbar{height:8px;border:2px solid #fff;margin-bottom:10px}
   .tbar i{display:block;height:100%;width:100%;background:#4dd0ff}
   .tbar.low i{background:#ff4d4d}
@@ -161,16 +161,18 @@
   </div>
 </div>
 
+<script src="chinese.js"></script>
 <script>
 /* ================= 資料 ================= */
 const AVATARS=["🦊","🐱","🐶","🐼","🐰","🐯","🦁","🐸","🐵","🦄","🐧","🐲"];
 const CASTLES={
   add:{name:"加法城",boss:{n:"加法龍",e:"🐉",hp:6}},
   sub:{name:"減法城",boss:{n:"減法鬼",e:"👹",hp:7}},
-  mul:{name:"乘法城",boss:{n:"乘法魔王",e:"😈",hp:8}}
+  mul:{name:"乘法城",boss:{n:"乘法魔王",e:"😈",hp:8}},
+  chi:{name:"國文城",boss:{n:"國文魔王",e:"👺",hp:8}}
 };
 const MONS=[{n:"史萊姆",e:"💧",hp:3},{n:"蝙蝠",e:"🦇",hp:3},{n:"毒蛇",e:"🐍",hp:4},{n:"大蜘蛛",e:"🕷️",hp:4},{n:"幽靈",e:"👻",hp:4}];
-const MODES=["add","sub","mul"];
+const MODES=["add","sub","mul","chi"];
 // T 樹  W 水  . 草地  = 道路  V 村莊入口  1 加法城  2 減法城  3 乘法城
 const MAP=[
 "TTTTTTTTTTTTTTT",
@@ -181,11 +183,11 @@ const MAP=[
 "T..===.....TT.T",
 "T..=V=........T",
 "T..===..TT....T",
-"T.......TT.WW.T",
+"T....4..TT.WW.T",
 "T..........WW.T",
 "TTTTTTTTTTTTTTT"];
 const COLS=15,ROWS=11,TS=32,TIME=12;
-const CASTLE_CH={"1":"add","2":"sub","3":"mul"};
+const CASTLE_CH={"1":"add","2":"sub","3":"mul","4":"chi"};
 // 村莊：G 是出口，只有 . 可以蓋建築
 const VMAP=[
 "TTTTTTTTTTTTTTT",
@@ -342,7 +344,7 @@ function render(){
   $("noChar").classList.toggle("hide",db.chars.length>0);
   const r=[...db.chars].sort((a,b)=>b.exp-a.exp);
   $("board").innerHTML=r.length?`<table><tr><th>名次</th><th>勇者</th><th>等級</th><th>經驗</th><th>城堡</th></tr>`+
-    r.map((c,i)=>`<tr><td>${["🥇","🥈","🥉"][i]||i+1}</td><td>${c.avatar} ${esc(c.name)}</td><td>${lvInfo(c.exp).lv}</td><td>${c.exp}</td><td>${MODES.filter(m=>c.cleared[m]).length}/3</td></tr>`).join("")+`</table>`:"還沒有紀錄";
+    r.map((c,i)=>`<tr><td>${["🥇","🥈","🥉"][i]||i+1}</td><td>${c.avatar} ${esc(c.name)}</td><td>${lvInfo(c.exp).lv}</td><td>${c.exp}</td><td>${MODES.filter(m=>c.cleared[m]).length}/${MODES.length}</td></tr>`).join("")+`</table>`:"還沒有紀錄";
   document.querySelectorAll(".mutebtn").forEach(b=>b.textContent=db.mute?"🔇":"🔊");
 }
 $("avatars").onclick=e=>{if(e.target.dataset.a){avatar=e.target.dataset.a;render()}};
@@ -375,7 +377,7 @@ const DIRS={up:[-1,0],down:[1,0],left:[0,-1],right:[0,1]};
 
 function updateStatus(el){
   const c=me(),i=lvInfo(c.exp);
-  el.innerHTML=`<span>${c.avatar} ${esc(c.name)}</span><span>Lv <b>${i.lv}</b></span><span>HP <b>${hp}/${maxHP(i.lv)}</b></span><span>EXP <b>${i.cur}/${i.need}</b></span><span>城 <b>${MODES.filter(m=>c.cleared[m]).length}/3</b></span><span>難度 <b>${TIERS[tierOf(c)].n}</b></span><span>💰 <b>${c.gold}</b></span>`;
+  el.innerHTML=`<span>${c.avatar} ${esc(c.name)}</span><span>Lv <b>${i.lv}</b></span><span>HP <b>${hp}/${maxHP(i.lv)}</b></span><span>EXP <b>${i.cur}/${i.need}</b></span><span>城 <b>${MODES.filter(m=>c.cleared[m]).length}/${MODES.length}</b></span><span>難度 <b>${TIERS[tierOf(c)].n}</b></span><span>💰 <b>${c.gold}</b></span>`;
 }
 function enterWorld(){
   const c=me();
@@ -573,7 +575,7 @@ async function arrive(){
   if(grace>0){grace--;return}
   if(Math.random()<.12){
     busy=true;sfx.enc();cv.classList.add("blink");await wait(650);cv.classList.remove("blink");
-    const m=MONS[rnd(0,MONS.length-1)],mode=MODES[rnd(0,2)];
+    const m=MONS[rnd(0,MONS.length-1)],mode=MODES[rnd(0,MODES.length-1)];
     await battle(m,mode,false);
     busy=false;grace=4;
   }
@@ -693,6 +695,7 @@ $("useElixir").onclick=()=>useItem("elixirs");
 
 /* ================= 戰鬥 ================= */
 function makeQ(mode,tier=1){
+  if(mode==="chi")return makeChi(tier);
   let a,b,ans,text;
   const spread=[10,15,30][tier-1];
   if(mode==="add"){const[lo,hi]=[[5,60],[20,150],[50,500]][tier-1];a=rnd(lo,hi);b=rnd(lo,hi);ans=a+b;text=`${a} + ${b}`}
@@ -708,21 +711,21 @@ function makeQ(mode,tier=1){
   }
   return{text,ans,opts:[...s].sort(()=>Math.random()-.5)};
 }
-let timer,tLeft;
+let timer,tLeft,tMax=TIME;
 function ask(mode){
   return new Promise(res=>{
-    const q=makeQ(mode,curTier);tLeft=TIME;
-    $("bq").textContent=q.text+" = ?";
+    const q=makeQ(mode,curTier);tMax=q.chi?18:TIME;tLeft=tMax;
+    $("bq").textContent=q.chi?q.text:q.text+" = ?";
     $("bopts").innerHTML=q.opts.map(o=>`<button data-v="${o}">${o}</button>`).join("");
     $("flee").disabled=false;asking=true;setItems();tick();
     clearInterval(timer);
     const lock=()=>{clearInterval(timer);asking=false;setItems();$("flee").disabled=true;[...$("bopts").children].forEach(b=>b.disabled=true)};
     const fin=btn=>{
       lock();
-      const ok=!!btn&&+btn.dataset.v===q.ans;
+      const ok=!!btn&&btn.dataset.v===String(q.ans);
       if(btn&&!ok)btn.classList.add("wrong");
-      [...$("bopts").children].find(b=>+b.dataset.v===q.ans).classList.add("right");
-      res({ok,fast:tLeft>=TIME*.6,timeout:!btn,ans:q.ans});
+      [...$("bopts").children].find(b=>b.dataset.v===String(q.ans)).classList.add("right");
+      res({ok,fast:tLeft>=tMax*.6,timeout:!btn,ans:q.ans});
     };
     timer=setInterval(()=>{
       tLeft-=.1;tick();
@@ -734,7 +737,7 @@ function ask(mode){
   });
 }
 function tick(){
-  $("tfill").style.width=Math.max(0,tLeft/TIME*100)+"%";
+  $("tfill").style.width=Math.max(0,tLeft/tMax*100)+"%";
   $("tbar").classList.toggle("low",tLeft<=3);
 }
 async function battle(mon,mode,boss){
@@ -749,7 +752,7 @@ async function battle(mon,mode,boss){
   await say(M,boss?`${nm}擋住了去路！`:`${nm}出現了！`,900);
   let result="win";
   while(true){
-    await say(M,"請解開算式，發動攻擊！",200);
+    await say(M,mode==="chi"?"請回答問題，發動攻擊！":"請解開算式，發動攻擊！",200);
     const r=await ask(mode);
     if(r.flee){await say(M,`${c.name}逃跑了！`,600);result="flee";break}
     if(r.ok){
@@ -784,7 +787,7 @@ async function battle(mon,mode,boss){
     }
     save();
     show("world");updateStatus($("wStatus"));
-    if(allNew){confetti(80);sfx.win();await say($("wMsg"),"三位魔王都被打倒了！世界恢復了和平。你就是真正的勇者！🎊",1500)}
+    if(allNew){confetti(80);sfx.win();await say($("wMsg"),"四位魔王都被打倒了！世界恢復了和平。你就是真正的勇者！🎊",1500)}
     else $("wMsg").textContent="繼續冒險吧！";
   }else if(result==="lose"){
     sfx.lose();
