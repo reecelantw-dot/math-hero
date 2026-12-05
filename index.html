@@ -1184,12 +1184,13 @@ function updateSkills(){
   const c=me();
   $("skillBox").innerHTML="<div style='color:#ffd84a;margin-bottom:2px'>📊 熟練度</div>"+MODES.map(m=>{const k=skOf(c,m);return`${MODENAME[m]}　${"★".repeat(k.lv)}<span style='color:#666'>${"☆".repeat(5-k.lv)}</span>`}).join("<br>");
 }
-let timer,tLeft,tMax=TIME;
+let timer,tLeft,tMax=TIME,askN=0;
 function ask(mode){
+  askN++;
   return new Promise(res=>{
-    const cc=me(),book=(cc.wrong||[]).filter(w=>w.mode===mode);
+    const cc=me(),book=(cc.wrong||[]).filter(w=>w.mode===mode&&askN-(w._at??-99)>=5);   // 錯題至少隔 5 題才會回來
     let rev=null,q;
-    if(book.length&&Math.random()<.35){rev=book[rnd(0,book.length-1)];q={...rev,opts:[...rev.opts].sort(()=>Math.random()-.5)}}   // 錯題回來了！
+    if(book.length&&Math.random()<.35){rev=book[rnd(0,book.length-1)];rev._at=askN;q={...rev,opts:[...rev.opts].sort(()=>Math.random()-.5)}}   // 錯題回來了！
     else q=makeQ(mode,curTier,skOf(cc,mode).lv);
     $("skTag").textContent=`${MODENAME[mode]} Lv${skOf(cc,mode).lv}　${"★".repeat(skOf(cc,mode).lv)}`;
     tMax=q.chi?18:TIME;tLeft=tMax;
@@ -1205,7 +1206,7 @@ function ask(mode){
       if(btn&&!ok)btn.classList.add("wrong");
       let cleared=false;
       if(ok&&rev){cc.wrong=cc.wrong.filter(w=>w!==rev);cc.gold+=3;cleared=true}
-      else if(!ok&&!rev){cc.wrong=cc.wrong||[];if(!cc.wrong.some(w=>w.mode===mode&&w.text===q.text)){cc.wrong.push({mode,text:q.text,ans:q.ans,opts:q.opts,chi:!!q.chi});if(cc.wrong.length>30)cc.wrong.shift()}}
+      else if(!ok&&!rev){cc.wrong=cc.wrong||[];if(!cc.wrong.some(w=>w.mode===mode&&w.text===q.text)){cc.wrong.push({mode,text:q.text,ans:q.ans,opts:q.opts,chi:!!q.chi,_at:askN});if(cc.wrong.length>30)cc.wrong.shift()}}
       let sk=recordSkill(cc,mode,ok);
       if(ok){const qm=questProgress(cc,"correct",mode);if(qm)sk=(sk?sk+" ":"")+qm}
       save();updateBook();
