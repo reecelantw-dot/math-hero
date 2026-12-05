@@ -169,6 +169,7 @@
           <div id="palette" class="hide"></div>
         </div>
       </div>
+      <div id="skillBox" class="win" style="margin-top:8px;font-size:13px;padding:6px 10px"></div>
       <div id="menu" class="win hide" style="margin-top:8px"><div id="menuTitle"></div><div id="menuBtns"></div></div>
     </div>
   </div>
@@ -183,7 +184,8 @@
       </div>
       <div class="win msgwin" id="bMsg"></div>
       <div class="win qwin" id="bCmd">
-        <div id="bq"></div>
+        <div id="skTag" style="font-size:12px;color:#9fb4ff;text-align:center"></div>
+      <div id="bq"></div>
         <div class="tbar" id="tbar" style="margin-bottom:0"><i id="tfill"></i></div>
       </div>
     </div>
@@ -369,7 +371,7 @@ function say(el,text,hold=700){
 function show(id){
   ["login","world","battle"].forEach(x=>$(x).classList.toggle("hide",x!==id));
   document.querySelector(".wrap").classList.toggle("gamewrap",id!=="login");
-  if(id==="world"&&me())updateBook();
+  if(id==="world"&&me()){updateBook();updateSkills()}
   if(id==="world"&&!worldOn){worldOn=true;requestAnimationFrame(loop)}   // 戰鬥回來後重啟走路迴圈
 }
 
@@ -750,15 +752,18 @@ $("usePotion").onclick=()=>useItem("potions");
 $("useElixir").onclick=()=>useItem("elixirs");
 
 /* ================= 戰鬥 ================= */
-function makeQ(mode,tier=1){
-  if(mode==="chi")return makeChi(tier);
+// 題目難度 = 科目熟練度（1~5）+ 挑戰難度（普通 +0 / 困難 +1 / 地獄 +2）
+const R7=(arr,e)=>arr[Math.min(arr.length,e)-1];
+function makeQ(mode,tier=1,lv=1){
+  const e=lv+tier-1;
+  if(mode==="chi")return makeChi(Math.min(3,Math.ceil(e/2)));
   let a,b,ans,text;
-  const spread=[10,15,30][tier-1];
-  if(mode==="add"){const[lo,hi]=[[5,60],[20,150],[50,500]][tier-1];a=rnd(lo,hi);b=rnd(lo,hi);ans=a+b;text=`${a} + ${b}`}
-  else if(mode==="sub"){const[lo,hi]=[[20,99],[50,250],[100,999]][tier-1];a=rnd(lo,hi);b=rnd(1,a-1);ans=a-b;text=`${a} − ${b}`}
+  const spread=6+e*3;
+  if(mode==="add"){const[lo,hi]=R7([[5,30],[10,60],[20,120],[50,250],[100,500],[200,900],[500,2000]],e);a=rnd(lo,hi);b=rnd(lo,hi);ans=a+b;text=`${a} + ${b}`}
+  else if(mode==="sub"){const[lo,hi]=R7([[10,50],[20,99],[50,200],[100,400],[200,700],[300,999],[500,2000]],e);a=rnd(lo,hi);b=rnd(1,a-1);ans=a-b;text=`${a} − ${b}`}
   else{
-    if(tier===1){a=rnd(2,9);b=rnd(2,9)}else if(tier===2){a=rnd(2,12);b=rnd(2,12)}else{a=rnd(11,25);b=rnd(2,9)}
-    ans=a*b;text=`${a} × ${b}`;
+    const[a1,a2,b1,b2]=R7([[2,5,2,5],[2,9,2,9],[2,12,2,12],[11,19,2,9],[11,25,2,9],[11,25,6,12],[21,40,3,9]],e);
+    a=rnd(a1,a2);b=rnd(b1,b2);ans=a*b;text=`${a} × ${b}`;
   }
   const s=new Set([ans]);
   while(s.size<4){
@@ -767,13 +772,28 @@ function makeQ(mode,tier=1){
   }
   return{text,ans,opts:[...s].sort(()=>Math.random()-.5)};
 }
+// 科目熟練度：最近 10 題答對 9 題以上升級，答錯 4 題以上降級
+const skOf=(c,m)=>{c.skill=c.skill||{};return c.skill[m]=c.skill[m]||{lv:1,h:[]}};
+function recordSkill(c,m,ok){
+  const k=skOf(c,m);k.h.push(ok?1:0);if(k.h.length>10)k.h.shift();
+  if(k.h.length<10)return"";
+  const right=k.h.reduce((a,b)=>a+b,0);
+  if(right>=9&&k.lv<5){k.lv++;k.h=[];return`✨ ${MODENAME[m]}熟練度升到 Lv${k.lv}！題目變難了，你好厲害！`}
+  if(10-right>=4&&k.lv>1){k.lv--;k.h=[];return`${MODENAME[m]}熟練度調整為 Lv${k.lv}，題目簡單一點，多練習就會進步！`}
+  return"";
+}
+function updateSkills(){
+  const c=me();
+  $("skillBox").innerHTML="<div style='color:#ffd84a;margin-bottom:2px'>📊 熟練度</div>"+MODES.map(m=>{const k=skOf(c,m);return`${MODENAME[m]}　${"★".repeat(k.lv)}<span style='color:#555'>${"★".repeat(5-k.lv)}</span>`}).join("<br>");
+}
 let timer,tLeft,tMax=TIME;
 function ask(mode){
   return new Promise(res=>{
     const cc=me(),book=(cc.wrong||[]).filter(w=>w.mode===mode);
     let rev=null,q;
     if(book.length&&Math.random()<.35){rev=book[rnd(0,book.length-1)];q={...rev,opts:[...rev.opts].sort(()=>Math.random()-.5)}}   // 錯題回來了！
-    else q=makeQ(mode,curTier);
+    else q=makeQ(mode,curTier,skOf(cc,mode).lv);
+    $("skTag").textContent=`${MODENAME[mode]} Lv${skOf(cc,mode).lv}　${"★".repeat(skOf(cc,mode).lv)}`;
     tMax=q.chi?18:TIME;tLeft=tMax;
     $("bq").textContent=(rev?"📕 ":"")+(q.chi?q.text:q.text+" = ?");
     $("bopts").innerHTML=q.opts.map(o=>`<button data-v="${o}">${o}</button>`).join("");
@@ -787,9 +807,10 @@ function ask(mode){
       let cleared=false;
       if(ok&&rev){cc.wrong=cc.wrong.filter(w=>w!==rev);cc.gold+=3;cleared=true}
       else if(!ok&&!rev){cc.wrong=cc.wrong||[];if(!cc.wrong.some(w=>w.mode===mode&&w.text===q.text)){cc.wrong.push({mode,text:q.text,ans:q.ans,opts:q.opts,chi:!!q.chi});if(cc.wrong.length>30)cc.wrong.shift()}}
+      const sk=recordSkill(cc,mode,ok);
       save();updateBook();
       [...$("bopts").children].find(b=>b.dataset.v===String(q.ans)).classList.add("right");
-      res({ok,fast:tLeft>=tMax*.6,timeout:!btn,ans:q.ans,cleared});
+      res({ok,fast:tLeft>=tMax*.6,timeout:!btn,ans:q.ans,cleared,sk});
     };
     timer=setInterval(()=>{
       tLeft-=.1;tick();
@@ -819,6 +840,7 @@ async function battle(mon,mode,boss){
     await say(M,mode==="chi"?"請回答問題，發動攻擊！":"請解開算式，發動攻擊！",200);
     const r=await ask(mode);
     if(r.flee){await say(M,`${c.name}逃跑了！`,600);result="flee";break}
+    if(r.sk){sfx.lvup();await say(M,r.sk,1100)}
     if(r.ok){
       const dmg=r.fast?2:1;
       mhp=Math.max(0,mhp-dmg);
