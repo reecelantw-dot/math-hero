@@ -99,6 +99,15 @@
   #menuBtns{display:flex;flex-direction:column;gap:8px}
   #menuBtns button{text-align:left;font-size:16px}
   #menuBtns button:disabled{opacity:.45}
+  #help{position:fixed;inset:0;background:rgba(0,0,0,.78);z-index:60;display:flex;align-items:center;justify-content:center;padding:10px}
+  #help.hide{display:none}
+  #help .box{background:#0b1d3a;border:4px double #fff;border-radius:10px;width:min(96vw,560px);max-height:92vh;display:flex;flex-direction:column}
+  #help .hd{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;border-bottom:2px solid #345;color:#ffd84a;font-size:18px}
+  #help .bd{overflow-y:auto;padding:8px 14px 14px;font-size:14px;line-height:1.8;-webkit-user-select:text;user-select:text}
+  #help details{border:2px solid #345;border-radius:8px;margin:8px 0;padding:6px 10px;background:#06122a}
+  #help summary{font-size:16px}
+  #help ul{margin:4px 0 4px 18px;padding:0}
+  #help code{background:#222;padding:1px 5px;border-radius:4px;color:#9fe}
   #fish{position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:50;display:flex;align-items:center;justify-content:center}
   #fish.hide{display:none}
   #fish .box{background:#0b1d3a;border:4px double #fff;border-radius:10px;padding:14px 16px;width:min(92vw,420px);text-align:center;line-height:1.6}
@@ -145,6 +154,7 @@
 
   <!-- 登入 / 選角 -->
   <div id="login">
+    <button id="helpBtn" style="width:100%;margin-bottom:12px;font-size:17px">📖 遊戲說明（怎麼玩、怎麼設定）</button>
     <div class="win">
       <h2>▶ 選擇勇者</h2>
       <div class="pick" id="chars"></div>
@@ -246,6 +256,78 @@
   </div>
 </div>
 
+<div id="help" class="hide"><div class="box">
+  <div class="hd"><span>📖 遊戲說明</span><button id="helpClose">✕ 關閉</button></div>
+  <div class="bd">
+    <details open><summary>🎮 基本玩法</summary><ul>
+      <li>先「登錄新勇者」，選好頭像，點選勇者後按「冒險開始」。</li>
+      <li><b>移動：</b>左邊的方向鈕、電腦鍵盤方向鍵／WASD，或直接點地圖，勇者就會往那個方向走。</li>
+      <li><b>遇怪：</b>走在草地上會遇到怪物，進入戰鬥；走進城堡可以挑戰該科目的魔王。</li>
+      <li><b>戰鬥：</b>怪物出題，點右邊的選項作答。答對就攻擊怪物，答錯或時間到（算術 12 秒、文字題 18 秒）就會被怪物打。</li>
+      <li><b>會心一擊：</b>剩餘時間還很多就答對，傷害加倍。</li>
+      <li>HP 歸零會被旅館的人救回去；戰鬥中可以按「🏃 逃跑」，或用補血藥。</li>
+      <li>打贏可以得到經驗值（升級會增加 HP 並回滿）和金幣。</li>
+    </ul></details>
+    <details><summary>🏰 八座城堡（八個科目）</summary><ul>
+      <li>加法、減法、乘法、除法、國文、英文、自然、社會，每座城各有一個魔王，打倒後城堡會出現 ✅。</li>
+      <li>八座城全部解放，就是真正的勇者！登錄頁的排行榜會顯示每位勇者解放了幾座。</li>
+      <li>城堡的位置：加、減、乘、除在北邊，國文在左下，英文在右下，自然在左邊，社會在右邊。</li>
+    </ul></details>
+    <details><summary>📊 熟練度與難度</summary><ul>
+      <li>每個科目有自己的<b>熟練度 ★1～★5</b>，題目會自動調整難度：最近 10 題答對 9 題以上就升級，答錯 4 題以上就降級。</li>
+      <li>世界地圖右側的「📊 熟練度」可以隨時查看。</li>
+      <li><b>挑戰難度：</b>普通、困難（獎勵 ×1.5）、地獄（獎勵 ×2），在村莊蓋好「訓練場」後，走進去就能切換（訓練場 Lv1 解鎖困難，Lv2 解鎖地獄）。難度越高，題目越難、怪物越兇。</li>
+      <li>文字科目（國文、英文、自然、社會）要熟練度或挑戰難度夠高，才會出現較難的題目。</li>
+    </ul></details>
+    <details><summary>📕 錯題本</summary><ul>
+      <li>答錯的題目會自動記進錯題本（最多 30 題），可以在世界地圖按「📕 錯題本」查看。</li>
+      <li>之後戰鬥中，錯題會帶著 📕 標記再次出現；答對就從錯題本消除，還有 3 金幣獎勵。</li>
+    </ul></details>
+    <details><summary>🏘️ 村莊與建築</summary><ul>
+      <li>在世界地圖走進中間的「村莊」。用金幣蓋房子、升級，村莊會越來越熱鬧。</li>
+      <li>按「🔨 建造模式」：可以選建築來蓋、拖曳搬家、⬆️ 升級、🗑 拆除（拆除退回一半金幣）。</li>
+      <li><b>🏠 民宅</b>增加最大 HP，並住著村民。<b>🏨 旅館</b>走進去回滿 HP。<b>🏪 商店</b>買補血藥（升級後賣全回復藥、打折）。</li>
+      <li><b>🌾 農場</b>自動生產金幣，走進去或點一下就能收成。<b>🥋 訓練場</b>解鎖困難和地獄。<b>🏰 城堡</b>增加戰鬥金幣、戰勝後回血。</li>
+      <li>另外有 22 種花、樹和小物件可以裝飾，旅館、商店、訓練場、城堡每種只能蓋一間。</li>
+      <li>村民會隨機出現又離開，頭上有 ❗ 的村民有任務，走過去對話就能接任務。</li>
+    </ul></details>
+    <details><summary>📜 任務與金幣</summary><ul>
+      <li>任務例如「打倒 N 隻怪物」或「答對 N 題」，完成後回去找村民或在任務欄領獎勵（金幣，有時還有補血藥）。同時只能接一個任務。</li>
+      <li>金幣可以蓋建築、升級和買藥。釣魚、答對錯題、打怪、農場、任務都能賺。</li>
+    </ul></details>
+    <details><summary>🎣 釣魚</summary><ul>
+      <li>在世界地圖走向水池，就會開始釣魚。每次拋竿花 <b>1 金幣</b>。</li>
+      <li>按「拋竿」後等浮標，出現 ❗ 時，看準白線掃進綠色區域的瞬間按「拉竿」（也可以按空白鍵或 Enter）。按太早魚會被嚇跑。</li>
+      <li>魚越稀有，綠色區域越窄、白線越快；有機會釣到金幣，或漂流瓶（補血藥）。</li>
+    </ul></details>
+    <details><summary>🎭 勇者設定（頭像、改名、刪除）</summary><ul>
+      <li>登入頁先點選勇者，就會出現「🎭 更換頭像 / 改名」，點頭像或輸入新名字按「改名」。</li>
+      <li>勇者名片右上角的 ✕ 可以刪除勇者和他的所有紀錄（會先確認，無法復原）。</li>
+      <li>每位勇者的進度、村莊、錯題本、熟練度和自訂題庫都是各自獨立的。</li>
+    </ul></details>
+    <details><summary>📥 自訂題庫（自己加題目）</summary><ul>
+      <li>先點選勇者，再展開登入頁的「📥 自訂題庫」。題庫跟著這位勇者走，只能加到國文、英文、自然、社會四科。</li>
+      <li><b>單字題</b>（一行一題）：<code>cello,大提琴</code>，錯誤選項會自動產生；英文單字會隨機出「英文→中文」或「中文→英文」。</li>
+      <li><b>選擇題</b>：<code>題目,答案,錯1,錯2,錯3</code>，後面可以再加難度 1～3。例：<code>鈸的英文是？,cymbals,drums,flute,guitar,2</code></li>
+      <li>欄位可以用逗號、Tab 或 <code>|</code> 分隔；<code>#</code> 開頭的行是註解。難度不寫就是 1，一開始就會出現。</li>
+      <li>貼上文字，或選 .txt / .csv 檔案，按「➕ 加入題庫」。格式錯的行會列出原因，其他行照常加入，重複的題目會略過。每科上限 500 題。</li>
+      <li>有自訂題目時，至少 30% 的題目會出自訂題；勾選「只出自訂題目」，那一科就只出你加的題目，很適合考前複習。</li>
+      <li>「📋 顯示這一科題目」會列出目前題目，修改後按「♻️ 取代這一科」存回去；「🔗 產生分享代碼」可以把題庫變成一串 <code>MH1:</code> 代碼，貼給另一位勇者按「加入題庫」就能複製題庫。</li>
+    </ul></details>
+    <details><summary>📦 備份、換手機</summary><ul>
+      <li>遊戲紀錄只存在這支手機的瀏覽器裡。換手機、清除瀏覽資料或換瀏覽器之前，請先備份。</li>
+      <li>點選要備份的勇者，展開「📦 匯出 / 匯入勇者紀錄」，按「📤 匯出選取的勇者」，會產生一串 <code>MS1:</code> 代碼（也會試著複製到剪貼簿），用 LINE 或備忘錄保存。</li>
+      <li>在新手機貼上代碼，按「📥 匯入勇者」，勇者就回來了，包含進度、村莊和自訂題庫。</li>
+      <li>如果手機上已有同一位勇者，會問你要「覆蓋進度」或「另外新增」。匯入不會動到其他勇者。</li>
+    </ul></details>
+    <details><summary>💡 小提醒</summary><ul>
+      <li>右上角的 🔊 可以開關音效。</li>
+      <li>手機直向和橫向都能玩，橫向會變成類似手遊的操作配置，操作比較順手。</li>
+      <li>遊戲更新後，如果畫面沒變，請在手機瀏覽器強制重新整理（或關掉頁面再開）。</li>
+      <li>題目都是自編的，內容建議由老師或家長檢查是否符合年級；發現有錯的，可以用自訂題庫補充自己的題目。</li>
+    </ul></details>
+  </div>
+</div></div>
 <script src="chinese.js"></script>
 <script src="english.js"></script>
 <script src="subjects.js"></script>
@@ -392,6 +474,14 @@ db.chars.forEach(fixChar);
 const save=()=>{try{localStorage.setItem("mathHero",JSON.stringify(db))}catch(e){}};
 const me=()=>db.chars.find(c=>c.id===db.sel);
 let avatar=AVATARS[0];
+/* ================= 遊戲說明 ================= */
+(()=>{
+  const h=$("help"),close=()=>h.classList.add("hide");
+  $("helpBtn").onclick=()=>{h.classList.remove("hide");h.querySelector(".bd").scrollTop=0};
+  $("helpClose").onclick=close;
+  h.onclick=e=>{if(e.target===h)close()};
+  document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!h.classList.contains("hide"))close()});
+})();
 /* ================= 自訂題庫 / 備份 UI ================= */
 (()=>{
   const names={chi:"國文",eng:"英文",sci:"自然",soc:"社會"};
@@ -1201,5 +1291,6 @@ async function battle(mon,mode,boss){
 $("enter").onclick=enterWorld;
 render();
 </script>
+
 </body>
 </html>
