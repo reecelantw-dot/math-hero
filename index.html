@@ -784,7 +784,7 @@ function recordSkill(c,m,ok){
 }
 function updateSkills(){
   const c=me();
-  $("skillBox").innerHTML="<div style='color:#ffd84a;margin-bottom:2px'>📊 熟練度</div>"+MODES.map(m=>{const k=skOf(c,m);return`${MODENAME[m]}　${"★".repeat(k.lv)}<span style='color:#555'>${"★".repeat(5-k.lv)}</span>`}).join("<br>");
+  $("skillBox").innerHTML="<div style='color:#ffd84a;margin-bottom:2px'>📊 熟練度</div>"+MODES.map(m=>{const k=skOf(c,m);return`${MODENAME[m]}　${"★".repeat(k.lv)}<span style='color:#666'>${"☆".repeat(5-k.lv)}</span>`}).join("<br>");
 }
 let timer,tLeft,tMax=TIME;
 function ask(mode){
