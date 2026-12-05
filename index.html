@@ -299,7 +299,7 @@ const OLD={tree:["deco",1],flower:["deco",2],hut:["deco",3],house:["house",1],sh
 function fixVillage(ch){
   const ok=[];
   for(const b of ch.village){
-    if(OLD[b.t]){const [t,l]=OLD[b.t];b.t=t;b.lv=l;if(t==="deco")b.lv=Math.min(b.lv,3)}
+    if(OLD[b.t]&&!BTYPES[b.t]){const [t,l]=OLD[b.t];b.t=t;b.lv=l;if(t==="deco")b.lv=Math.min(b.lv,3)}
     if(b.t==="deco"&&b.v===undefined){b.v=[0,6,14][Math.min(3,b.lv||1)-1];b.lv=1}
     if(!BTYPES[b.t])continue;
     const T=BTYPES[b.t];
