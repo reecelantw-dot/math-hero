@@ -49,9 +49,9 @@
   canvas.blink{animation:flash .6s steps(1)}
   @keyframes flash{0%,40%,80%{filter:invert(1)}20%,60%,100%{filter:none}}
   .msgwin{min-height:76px;font-size:17px}
-  /* 搖桿（左）與動作鈕（右） */
-  .joy{position:relative;width:132px;height:132px;border-radius:50%;border:4px double #fff;background:radial-gradient(#334 0,#000 75%);touch-action:none;flex:none}
-  .joy i{position:absolute;left:50%;top:50%;width:54px;height:54px;margin:-27px 0 0 -27px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ffe98a,#c8901a);border:3px solid #fff;pointer-events:none}
+  .dpad{display:grid;grid-template-columns:repeat(3,56px);grid-template-rows:repeat(3,56px);gap:4px;touch-action:none}
+  .dpad button{padding:0;font-size:24px;touch-action:none}
+  /* 方向鈕（左）與動作鈕（右） */
   .mini{display:flex;gap:8px}
   .mini button{padding:6px 10px;font-size:15px}
   .act{display:flex;flex-direction:column;gap:8px}
@@ -154,7 +154,11 @@
   <div id="world" class="hide">
     <div class="win status st" id="wStatus"></div>
     <div class="gl">
-      <div class="joy" id="joy"><i id="knob"></i></div>
+      <div class="dpad" id="dpad">
+        <span></span><button data-d="up">▲</button><span></span>
+        <button data-d="left">◀</button><span></span><button data-d="right">▶</button>
+        <span></span><button data-d="down">▼</button><span></span>
+      </div>
       <div class="mini"><button id="back">← 換勇者</button><button class="mutebtn">🔊</button></div>
     </div>
     <div class="gc">
@@ -550,18 +554,11 @@ function draw(now){
 const KEYMAP={ArrowUp:"up",ArrowDown:"down",ArrowLeft:"left",ArrowRight:"right",w:"up",s:"down",a:"left",d:"right"};
 addEventListener("keydown",e=>{const d=KEYMAP[e.key];if(d&&!$("world").classList.contains("hide")){dirKey=d;e.preventDefault()}});
 addEventListener("keyup",e=>{if(KEYMAP[e.key]===dirKey)dirKey=null});
-// 虛擬搖桿：按住圓盤往想走的方向拖曳
-const joy=$("joy"),knob=$("knob");let joyOn=false;
-function joyMove(e){
-  const r=joy.getBoundingClientRect(),R=r.width/2,dx=e.clientX-r.left-R,dy=e.clientY-r.top-R,d=Math.hypot(dx,dy),k=d>R*.6?R*.6/d:1;
-  knob.style.transform=`translate(${dx*k}px,${dy*k}px)`;
-  dirPad=d<R*.22?null:(Math.abs(dx)>Math.abs(dy)?(dx>0?"right":"left"):(dy>0?"down":"up"));
-}
-const joyEnd=()=>{joyOn=false;dirPad=null;knob.style.transform=""};
-joy.addEventListener("pointerdown",e=>{joyOn=true;try{joy.setPointerCapture(e.pointerId)}catch(_){}joyMove(e);e.preventDefault()});
-joy.addEventListener("pointermove",e=>{if(joyOn)joyMove(e)});
-["pointerup","pointercancel"].forEach(t=>joy.addEventListener(t,joyEnd));
-joy.addEventListener("contextmenu",e=>e.preventDefault());
+// 方向鍵按鈕
+const dpad=$("dpad");
+dpad.addEventListener("pointerdown",e=>{const b=e.target.closest("button");if(b){dirPad=b.dataset.d;e.preventDefault()}});
+["pointerup","pointercancel","pointerleave"].forEach(t=>dpad.addEventListener(t,()=>{dirPad=null}));
+dpad.addEventListener("contextmenu",e=>e.preventDefault());
 // 點地圖：一般模式是走路，建造模式是放置 / 搬移 / 拆除
 const tileOf=e=>{const r=cv.getBoundingClientRect();return{r:Math.floor((e.clientY-r.top)/r.height*ROWS),c:Math.floor((e.clientX-r.left)/r.width*COLS)}};
 cv.addEventListener("pointerdown",e=>{
