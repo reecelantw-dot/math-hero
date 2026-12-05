@@ -1,0 +1,35 @@
+/* 英文題庫：想新增題目，照格式在清單裡多加一行即可。
+   d 是難度：1 簡單、2 普通、3 較難（題目皆為自編，建議由老師或家長檢查）。 */
+const ENG={
+  // [表情符號, 單字, 難度]
+  pic:[["🍎","apple",1],["🐱","cat",1],["🐶","dog",1],["📖","book",1],["☀️","sun",1],["🌙","moon",1],["🚗","car",1],["🏠","house",1],["🐟","fish",1],["🌳","tree",1],
+    ["🐘","elephant",2],["🍌","banana",2],["🚌","bus",2],["✏️","pencil",2],["🎂","cake",2],["🐦","bird",2],["🌧️","rain",2],
+    ["🚲","bicycle",3],["🦁","lion",3],["🌈","rainbow",3],["🍉","watermelon",3],["🎹","piano",3]],
+  // [英文, 中文, 難度]
+  zh:[["red","紅色",1],["blue","藍色",1],["big","大的",1],["small","小的",1],["happy","快樂的",1],["water","水",1],["school","學校",1],["teacher","老師",1],["friend","朋友",1],["mother","媽媽",1],
+    ["breakfast","早餐",2],["yesterday","昨天",2],["beautiful","美麗的",2],["library","圖書館",2],["brother","哥哥",2],
+    ["vegetable","蔬菜",3],["dangerous","危險的",3],["weather","天氣",3],["birthday","生日",3],["favorite","最喜歡的",3]],
+  // [提示表情符號, 缺一個字母的單字, 答案字母, 難度]
+  spell:[["🍎","app_e","l",1],["🐶","d_g","o",1],["📖","b_ok","o",1],["☀️","s_n","u",1],["🚗","c_r","a",1],["🐟","f_sh","i",1],["🌳","tr_e","e",1],
+    ["🏠","h_use","o",2],["🚌","b_s","u",2],["🎂","ca_e","k",2],["✏️","pen_il","c",2],["🍌","ban_na","a",2],
+    ["🐘","ele_hant","p",3],["🌈","rain_ow","b",3]],
+  letters:["a","e","i","o","u","b","c","k","l","m","n","p","r","s","t"],
+  // [單字, 反義字, 難度]
+  ant:[["hot","cold",1],["big","small",1],["up","down",1],["open","close",1],["happy","sad",1],["day","night",1],["fast","slow",1],["old","new",1],["long","short",1],
+    ["early","late",2],["easy","difficult",2],["clean","dirty",2],["strong","weak",2],["full","empty",2],["dark","bright",3]]
+};
+let _lastEng="";
+function makeEng(dd=1){
+  const ok=l=>l.filter(x=>x[x.length-1]<=dd);
+  let q;
+  for(let t=0;t<6;t++){
+    const k=_pick(["pic","zh","spell","ant"]);
+    if(k==="pic"){const [e,a]=_pick(ok(ENG.pic));q={text:`${e}　是哪個英文單字？`,ans:a,opts:_shuf([a,..._others(ENG.pic.map(x=>x[1]),3,a)])}}
+    else if(k==="zh"){const [w,a]=_pick(ok(ENG.zh));q={text:`「${w}」的中文是？`,ans:a,opts:_shuf([a,..._others(ENG.zh.map(x=>x[1]),3,a)])}}
+    else if(k==="spell"){const [e,w,a]=_pick(ok(ENG.spell));q={text:`${e}　${w}`,ans:a,opts:_shuf([a,..._others(ENG.letters,3,a)])}}
+    else{const [w,a]=_pick(ok(ENG.ant));q={text:`「${w}」的反義字是？`,ans:a,opts:_shuf([a,..._others(ENG.ant.map(x=>x[1]),3,a)])}}
+    if(q.text!==_lastEng)break;
+  }
+  _lastEng=q.text;q.chi=true;
+  return q;
+}

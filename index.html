@@ -44,7 +44,7 @@
   /* 世界地圖 */
   .status{display:flex;flex-wrap:wrap;gap:4px 14px;justify-content:space-between;font-size:15px;padding:8px 12px}
   .status b{font-weight:normal;color:#ffd84a}
-  canvas{display:block;width:100%;height:auto;margin:0 auto;image-rendering:pixelated;border:4px double #fff;border-radius:8px;background:#000;margin-bottom:6px}
+  canvas{display:block;width:100%;height:auto;margin:0 auto;border:4px double #fff;border-radius:8px;background:#000;margin-bottom:6px}
   @media (min-aspect-ratio:5/4){canvas{width:min(100%,calc((100dvh - 120px)*480/352))}}
   canvas.blink{animation:flash .6s steps(1)}
   @keyframes flash{0%,40%,80%{filter:invert(1)}20%,60%,100%{filter:none}}
@@ -202,6 +202,7 @@
 </div>
 
 <script src="chinese.js"></script>
+<script src="english.js"></script>
 <script>
 /* ================= 資料 ================= */
 const AVATARS=["🦊","🐱","🐶","🐼","🐰","🐯","🦁","🐸","🐵","🦄","🐧","🐲"];
@@ -209,16 +210,17 @@ const CASTLES={
   add:{name:"加法城",boss:{n:"加法龍",e:"🐉",hp:6}},
   sub:{name:"減法城",boss:{n:"減法鬼",e:"👹",hp:7}},
   mul:{name:"乘法城",boss:{n:"乘法魔王",e:"😈",hp:8}},
-  chi:{name:"國文城",boss:{n:"國文魔王",e:"👺",hp:8}}
+  chi:{name:"國文城",boss:{n:"國文魔王",e:"👺",hp:8}},
+  eng:{name:"英文城",boss:{n:"英文巫師",e:"🧙",hp:8}}
 };
 const MONS=[{n:"史萊姆",e:"💧",hp:3},{n:"蝙蝠",e:"🦇",hp:3},{n:"毒蛇",e:"🐍",hp:4},{n:"大蜘蛛",e:"🕷️",hp:4},{n:"幽靈",e:"👻",hp:4}];
-const MODES=["add","sub","mul","chi"];
+const MODES=["add","sub","mul","chi","eng"];
 // T 樹  W 水  . 草地  = 道路  V 村莊入口  1 加法城  2 減法城  3 乘法城
 const MAP=[
 "TTTTTTTTTTTTTTT",
 "T..1..T..2..T3T",
 "T.....T.....T.T",
-"T.TT..WW......T",
+"T.TT..WW.5....T",
 "T......WW.....T",
 "T..===.....TT.T",
 "T..=V=........T",
@@ -227,7 +229,7 @@ const MAP=[
 "T..........WW.T",
 "TTTTTTTTTTTTTTT"];
 const COLS=15,ROWS=11,TS=32,TIME=12;
-const CASTLE_CH={"1":"add","2":"sub","3":"mul","4":"chi"};
+const CASTLE_CH={"1":"add","2":"sub","3":"mul","4":"chi","5":"eng"};
 // 村莊：G 是出口，只有 . 可以蓋建築
 const VMAP=[
 "TTTTTTTTTTTTTTT",
@@ -413,6 +415,14 @@ $("chars").onclick=e=>{
 
 /* ================= 世界地圖 ================= */
 const cv=$("cv"),ctx=cv.getContext("2d");
+// 依實際顯示大小與螢幕像素密度調整畫布解析度，文字和表情符號才不會糊
+let cvW=0;
+function fitCanvas(){
+  const w=cv.clientWidth;if(!w||w===cvW)return;
+  cvW=w;const k=w*(window.devicePixelRatio||1)/480;
+  cv.width=Math.round(480*k);cv.height=Math.round(352*k);ctx.setTransform(k,0,0,k,0,0);
+}
+addEventListener("resize",()=>{cvW=0;fitCanvas()});
 let P={r:8,c:5},mv=null,busy=false,worldOn=false,hp=0,grace=3,area="world",lastB=null;
 let dirKey=null,dirPad=null;
 const DIRS={up:[-1,0],down:[1,0],left:[0,-1],right:[0,1]};
@@ -482,7 +492,7 @@ function loop(now){
     if(d)tryMove(...DIRS[d]);
   }
   if(area==="village"){syncVill();updVill(now)}
-  draw(now);
+  fitCanvas();draw(now);
   requestAnimationFrame(loop);
 }
 const hash=(r,c)=>(r*73856093^c*19349663)>>>0;
@@ -684,7 +694,7 @@ function buildUp(commit){
 }
 
 /* ================= 錯題本 ================= */
-const MODENAME={add:"加法",sub:"減法",mul:"乘法",chi:"國文"};
+const MODENAME={add:"加法",sub:"減法",mul:"乘法",chi:"國文",eng:"英文"};
 function updateBook(){const n=(me().wrong||[]).length;$("bookBtn").textContent=`📕 錯題本（${n}）`}
 async function bookMenu(){
   const c=me();
@@ -754,6 +764,7 @@ const R7=(arr,e)=>arr[Math.min(arr.length,e)-1];
 function makeQ(mode,tier=1,lv=1){
   const e=lv+tier-1;
   if(mode==="chi")return makeChi(Math.min(3,Math.ceil(e/2)));
+  if(mode==="eng")return makeEng(Math.min(3,Math.ceil(e/2)));
   let a,b,ans,text;
   const spread=6+e*3;
   if(mode==="add"){const[lo,hi]=R7([[5,30],[10,60],[20,120],[50,250],[100,500],[200,900],[500,2000]],e);a=rnd(lo,hi);b=rnd(lo,hi);ans=a+b;text=`${a} + ${b}`}
@@ -834,7 +845,7 @@ async function battle(mon,mode,boss){
   await say(M,boss?`${nm}擋住了去路！`:`${nm}出現了！`,900);
   let result="win";
   while(true){
-    await say(M,mode==="chi"?"請回答問題，發動攻擊！":"請解開算式，發動攻擊！",200);
+    await say(M,(mode==="chi"||mode==="eng")?"請回答問題，發動攻擊！":"請解開算式，發動攻擊！",200);
     const r=await ask(mode);
     if(r.flee){await say(M,`${c.name}逃跑了！`,600);result="flee";break}
     if(r.sk){sfx.lvup();await say(M,r.sk,1100)}
@@ -870,7 +881,7 @@ async function battle(mon,mode,boss){
     }
     save();
     show("world");updateStatus($("wStatus"));
-    if(allNew){confetti(80);sfx.win();await say($("wMsg"),"四位魔王都被打倒了！世界恢復了和平。你就是真正的勇者！🎊",1500)}
+    if(allNew){confetti(80);sfx.win();await say($("wMsg"),"五位魔王都被打倒了！世界恢復了和平。你就是真正的勇者！🎊",1500)}
     else $("wMsg").textContent="繼續冒險吧！";
   }else if(result==="lose"){
     sfx.lose();
