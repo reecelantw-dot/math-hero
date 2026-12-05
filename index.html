@@ -97,6 +97,16 @@
   #menuBtns{display:flex;flex-direction:column;gap:8px}
   #menuBtns button{text-align:left;font-size:16px}
   #menuBtns button:disabled{opacity:.45}
+  #fish{position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:50;display:flex;align-items:center;justify-content:center}
+  #fish.hide{display:none}
+  #fish .box{background:#0b1d3a;border:4px double #fff;border-radius:10px;padding:14px 16px;width:min(92vw,420px);text-align:center;line-height:1.6}
+  #fish .big{font-size:56px;line-height:1.2;min-height:68px}
+  #fish .st{min-height:26px;margin:4px 0 8px;color:#ffd84a}
+  #fish .bar{position:relative;height:26px;background:#234;border:2px solid #fff;border-radius:6px;margin:6px 0 10px;overflow:hidden}
+  #fish .zone{position:absolute;top:0;bottom:0;background:#3ecf5a}
+  #fish .cur{position:absolute;top:-2px;bottom:-2px;width:6px;margin-left:-3px;background:#fff;box-shadow:0 0 6px #fff}
+  #fish .row{display:flex;gap:8px}
+  #fish .row button{flex:1;font-size:18px}
   .row{display:flex;gap:8px;margin-top:10px}
   .row button{flex:1;font-size:14px}
   .row button:disabled{opacity:.45}
@@ -538,9 +548,76 @@ async function vTalk(v){
   });
   busy=false;
 }
+
+/* ================= 釣魚小遊戲（走向水池） ================= */
+const FISH=[
+  {e:"🥾",n:"破靴子",g:1,z:.40,w:14},{e:"🐟",n:"小魚",g:4,z:.30,w:34},{e:"🐠",n:"熱帶魚",g:8,z:.24,w:22},
+  {e:"🐡",n:"河豚",g:12,z:.19,w:12},{e:"🦀",n:"螃蟹",g:15,z:.16,w:8},{e:"🦑",n:"魷魚",g:22,z:.13,w:5},
+  {e:"🦈",n:"鯊魚",g:45,z:.09,w:2.5},{e:"🍾",n:"漂流瓶（補血藥）",g:0,z:.2,w:2.5,potion:1}
+];
+let fishCool=0;
+function startFishing(){
+  if(busy||performance.now()<fishCool)return;
+  busy=true;dirPad=null;
+  const c=me();
+  let ov=$("fish");
+  if(!ov){
+    ov=document.createElement("div");ov.id="fish";
+    ov.innerHTML='<div class="box"><div style="color:#8fd0ff">🎣 釣魚　<span id="fTot"></span></div><div class="big" id="fBig"></div><div class="st" id="fSt"></div><div class="bar" id="fBar"><div class="zone" id="fZone"></div><div class="cur" id="fCur"></div></div><div class="row"><button id="fGo"></button><button id="fQuit">收竿離開</button></div></div>';
+    document.body.appendChild(ov);
+  }
+  ov.classList.remove("hide");
+  const big=$("fBig"),st=$("fSt"),bar=$("fBar"),zone=$("fZone"),cur=$("fCur"),go=$("fGo");
+  let phase="idle",fish=null,t0=0,zl=0,raf=0,tm=0,passes=0;
+  const tot=()=>{$("fTot").textContent=`已釣 ${c.fished||0} 次　💰 ${c.gold}`};
+  const idle=(msg,e)=>{phase="idle";cancelAnimationFrame(raf);clearTimeout(tm);bar.style.visibility="hidden";big.textContent=e||"🌊";st.textContent=msg;go.textContent="🎣 拋竿";tot()};
+  const pick=()=>{let r=Math.random()*FISH.reduce((a,f)=>a+f.w,0);for(const f of FISH){if((r-=f.w)<0)return f}return FISH[1]};
+  const pos=t=>{const p=(t/1000*(0.55+(0.12-fish.z)*2.2))%2;return p<1?p:2-p};
+  const tick=now=>{
+    if(phase!=="reel")return;
+    const t=now-t0;cur.style.left=pos(t)*100+"%";
+    if(t>5200){fail("魚掙脫逃走了⋯")}else raf=requestAnimationFrame(tick);
+  };
+  const fail=m=>{sfx.lose();idle(m,"💨")};
+  const cast=()=>{
+    phase="wait";bar.style.visibility="hidden";big.textContent="🪝";st.textContent="浮標漂在水面上⋯等魚上鉤";go.textContent="✋ 拉竿";sfx.tick();
+    tm=setTimeout(()=>{
+      fish=pick();phase="reel";zl=.1+Math.random()*(.8-fish.z);
+      zone.style.left=zl*100+"%";zone.style.width=fish.z*100+"%";bar.style.visibility="visible";
+      big.textContent="❗";st.textContent="魚上鉤了！白線進入綠色區就拉竿！";sfx.crit();
+      t0=performance.now();raf=requestAnimationFrame(tick);
+    },1200+Math.random()*2800);
+  };
+  const act=()=>{
+    if(phase==="idle")cast();
+    else if(phase==="wait"){clearTimeout(tm);fail("太早拉竿，魚被嚇跑了！")}
+    else if(phase==="reel"){
+      cancelAnimationFrame(raf);
+      const p=pos(performance.now()-t0);
+      if(p>=zl&&p<=zl+fish.z){
+        c.fished=(c.fished||0)+1;let msg;
+        if(fish.potion){c.potions=Math.min(9,c.potions+1);msg=`${fish.e} 釣到${fish.n}！補血藥 +1`}
+        else{c.gold+=fish.g;msg=`${fish.e} 釣到${fish.n}！+${fish.g}💰`}
+        save();updateStatus($("wStatus"));sfx.win();idle(msg,fish.e);
+        if(fish.g>=15||fish.potion)confetti(20);
+      }else fail("拉太早或太晚了，魚跑掉了⋯");
+    }
+  };
+  const quit=()=>{
+    cancelAnimationFrame(raf);clearTimeout(tm);ov.classList.add("hide");
+    document.removeEventListener("keydown",key,true);
+    busy=false;fishCool=performance.now()+700;dirPad=null;
+    $("wMsg").textContent=`釣魚結束，累計釣了 ${c.fished||0} 次。`;
+  };
+  const key=e=>{if(e.key===" "||e.key==="Enter"){e.preventDefault();act()}else if(e.key==="Escape")quit()};
+  document.addEventListener("keydown",key,true);
+  go.onclick=act;bar.onclick=act;$("fQuit").onclick=quit;
+  idle("按「拋竿」開始釣魚！按太早魚會被嚇跑。");
+}
 function tryMove(dr,dc){
   if(mv||busy||buildMode)return;
   const nr=P.r+dr,nc=P.c+dc;
+  if(area==="world"&&nr>=0&&nc>=0&&nr<ROWS&&nc<COLS&&MAP[nr][nc]==="W"){startFishing();return}
   if(nr<0||nc<0||nr>=ROWS||nc>=COLS||!canWalk(nr,nc))return;
   if(area==="village"){const v=vAt(nr,nc);if(v){vTalk(v);return}}
   mv={fr:P.r,fc:P.c,tr:nr,tc:nc,t0:performance.now()};
