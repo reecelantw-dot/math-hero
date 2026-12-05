@@ -299,6 +299,7 @@
       <li>在世界地圖走向水池，就會開始釣魚。每次拋竿花 <b>1 金幣</b>。</li>
       <li>按「拋竿」後等浮標，出現 ❗ 時，看準白線掃進綠色區域的瞬間按「拉竿」（也可以按空白鍵或 Enter）。按太早魚會被嚇跑。</li>
       <li>魚越稀有，綠色區域越窄、白線越快；有機會釣到金幣，或漂流瓶（補血藥）。</li>
+      <li>大魚游得很刁鑽（忽快忽慢、甚至亂竄）。<b>連釣 3 次</b>，下一次拋竿免費。按 📖 可看魚類圖鑑，集滿全部魚種有 30 金幣獎勵。</li>
     </ul></details>
     <details><summary>🎭 勇者設定（頭像、改名、刪除）</summary><ul>
       <li>登入頁先點選勇者，就會出現「🎭 更換頭像 / 改名」，點頭像或輸入新名字按「改名」。</li>
@@ -771,11 +772,14 @@ async function vTalk(v){
 }
 
 /* ================= 釣魚小遊戲（走向水池） ================= */
-const FISH=[
-  {e:"🥾",n:"破靴子",g:0,z:.40,w:14},{e:"🐟",n:"小魚",g:1,z:.30,w:34},{e:"🐠",n:"熱帶魚",g:2,z:.24,w:22},
-  {e:"🐡",n:"河豚",g:3,z:.19,w:12},{e:"🦀",n:"螃蟹",g:4,z:.16,w:8},{e:"🦑",n:"魷魚",g:6,z:.13,w:5},
-  {e:"🦈",n:"鯊魚",g:12,z:.09,w:2.5},{e:"🍾",n:"漂流瓶（補血藥）",g:0,z:.2,w:2.5,potion:1}
+const FISH=[   // z=綠區寬度 w=機率 m=游動方式（0 平穩 1 忽快忽慢 2 亂竄）
+  {e:"🥾",n:"破靴子",g:0,z:.40,w:12,m:0},{e:"🐟",n:"小魚",g:1,z:.30,w:30,m:0},{e:"🦐",n:"小蝦",g:1,z:.28,w:14,m:0},
+  {e:"🐠",n:"熱帶魚",g:2,z:.24,w:18,m:1},{e:"⭐",n:"海星",g:2,z:.22,w:10,m:1},{e:"🐡",n:"河豚",g:3,z:.19,w:10,m:1},
+  {e:"🦀",n:"螃蟹",g:4,z:.16,w:7,m:1},{e:"🐢",n:"海龜",g:5,z:.15,w:5,m:1},{e:"🦑",n:"魷魚",g:6,z:.13,w:4,m:2},
+  {e:"🐙",n:"章魚",g:8,z:.12,w:2.5,m:2},{e:"🦈",n:"鯊魚",g:12,z:.09,w:2,m:2},{e:"🐋",n:"鯨魚",g:20,z:.08,w:.8,m:2},
+  {e:"🍾",n:"漂流瓶（補血藥）",g:0,z:.2,w:2.5,m:1,potion:1}
 ];
+const FMOVE=[[0,1],[240,300],[420,280]];   // 游動：t+A·sin(t/B)
 let fishCool=0;const FCOST=1;
 function startFishing(){
   if(busy||performance.now()<fishCool)return;
@@ -784,25 +788,26 @@ function startFishing(){
   let ov=$("fish");
   if(!ov){
     ov=document.createElement("div");ov.id="fish";
-    ov.innerHTML='<div class="box"><div style="color:#8fd0ff">🎣 釣魚　<span id="fTot"></span></div><div class="big" id="fBig"></div><div class="st" id="fSt"></div><div class="bar" id="fBar"><div class="zone" id="fZone"></div><div class="cur" id="fCur"></div></div><div class="row"><button id="fGo"></button><button id="fQuit">收竿離開</button></div></div>';
+    ov.innerHTML='<div class="box"><div style="color:#8fd0ff">🎣 釣魚　<span id="fTot"></span></div><div class="big" id="fBig"></div><div class="st" id="fSt"></div><div class="bar" id="fBar"><div class="zone" id="fZone"></div><div class="cur" id="fCur"></div></div><div class="row"><button id="fGo"></button><button id="fDexB" style="flex:0 0 auto">📖</button><button id="fQuit">收竿離開</button></div><div id="fDex" style="display:none;margin-top:8px;text-align:left;font-size:14px;line-height:1.7"></div></div>';
     document.body.appendChild(ov);
   }
   ov.classList.remove("hide");
   const big=$("fBig"),st=$("fSt"),bar=$("fBar"),zone=$("fZone"),cur=$("fCur"),go=$("fGo");
-  let phase="idle",fish=null,t0=0,zl=0,raf=0,tm=0,passes=0;
+  let phase="idle",fish=null,t0=0,zl=0,raf=0,tm=0,streak=0,freeCast=false;c.dex=c.dex||{};
   const tot=()=>{$("fTot").textContent=`已釣 ${c.fished||0} 次　💰 ${c.gold}`};
-  const idle=(msg,e)=>{phase="idle";cancelAnimationFrame(raf);clearTimeout(tm);bar.style.visibility="hidden";big.textContent=e||"🌊";st.textContent=msg;go.textContent="🎣 拋竿（花 1💰）";go.disabled=c.gold<FCOST;tot()};
+  const idle=(msg,e)=>{phase="idle";cancelAnimationFrame(raf);clearTimeout(tm);bar.style.visibility="hidden";big.textContent=e||"🌊";st.textContent=msg;go.textContent=freeCast?"🎣 拋竿（免費！）":"🎣 拋竿（花 1💰）";go.disabled=!freeCast&&c.gold<FCOST;tot()};
   const pick=()=>{let r=Math.random()*FISH.reduce((a,f)=>a+f.w,0);for(const f of FISH){if((r-=f.w)<0)return f}return FISH[1]};
-  const pos=t=>{const p=(t/1000*(0.5+(0.4-fish.z)*1.5))%2;return p<1?p:2-p};
+  const pos=t=>{const[A,B]=FMOVE[fish.m||0];const tt=t+A*Math.sin(t/B);const p=(Math.max(tt,0)/1000*(0.5+(0.4-fish.z)*1.5))%2;return p<1?p:2-p};
   const tick=now=>{
     if(phase!=="reel")return;
     const t=now-t0;cur.style.left=pos(t)*100+"%";
     if(t>5200){fail("魚掙脫逃走了⋯")}else raf=requestAnimationFrame(tick);
   };
-  const fail=m=>{sfx.lose();idle(m,"💨")};
+  const fail=m=>{sfx.lose();streak=0;idle(m,"💨")};
   const cast=()=>{
-    if(c.gold<FCOST){st.textContent="金幣不夠了，賺點錢再來釣吧！";return}
-    c.gold-=FCOST;save();updateStatus($("wStatus"));tot();
+    if(freeCast)freeCast=false;
+    else{if(c.gold<FCOST){st.textContent="金幣不夠了，賺點錢再來釣吧！";return}c.gold-=FCOST}
+    save();updateStatus($("wStatus"));tot();
     phase="wait";bar.style.visibility="hidden";big.textContent="🪝";st.textContent="浮標漂在水面上⋯等魚上鉤";go.textContent="✋ 拉竿";go.disabled=false;sfx.tick();
     tm=setTimeout(()=>{
       fish=pick();phase="reel";zl=.1+Math.random()*(.8-fish.z);
@@ -818,9 +823,12 @@ function startFishing(){
       cancelAnimationFrame(raf);
       const p=pos(performance.now()-t0);
       if(p>=zl&&p<=zl+fish.z){
-        c.fished=(c.fished||0)+1;let msg;
+        c.fished=(c.fished||0)+1;let msg;const isNew=!c.dex[fish.n];c.dex[fish.n]=(c.dex[fish.n]||0)+1;
         if(fish.potion){c.potions=Math.min(9,c.potions+1);msg=`${fish.e} 釣到${fish.n}！補血藥 +1`}
         else{c.gold+=fish.g;msg=`${fish.e} 釣到${fish.n}！+${fish.g}💰`}
+        if(isNew)msg+="　✨新發現！";
+        if(fish.g>0||fish.potion){streak++;if(streak%3===0){freeCast=true;msg+="　🔥連釣 3 次，下一次拋竿免費！"}}
+        if(!c.dexDone&&FISH.every(f=>c.dex[f.n])){c.dexDone=1;c.gold+=30;msg+="　📖圖鑑集滿！+30💰";confetti(40)}
         save();updateStatus($("wStatus"));sfx.win();idle(msg,fish.e);
         if(fish.g>=6||fish.potion)confetti(20);
       }else fail("拉太早或太晚了，魚跑掉了⋯");
@@ -834,8 +842,10 @@ function startFishing(){
   };
   const key=e=>{if(e.key===" "||e.key==="Enter"){e.preventDefault();act()}else if(e.key==="Escape")quit()};
   document.addEventListener("keydown",key,true);
+  $("fDexB").onclick=()=>{const d=$("fDex");if(d.style.display==="block"){d.style.display="none";return}
+    d.innerHTML=`<div style="color:#ffd84a">圖鑑 ${FISH.filter(f=>c.dex[f.n]).length}/${FISH.length}${c.dexDone?"（已領集滿獎勵）":"　集滿 +30💰"}</div>`+FISH.map(f=>c.dex[f.n]?`${f.e} ${f.n} ×${c.dex[f.n]}`:"❓ ？？？").join("　");d.style.display="block"};
   go.onclick=act;bar.onclick=act;$("fQuit").onclick=quit;
-  idle("每次拋竿要花 1💰。按「拋竿」開始釣魚，按太早魚會被嚇跑。");
+  idle("每次拋竿要花 1💰。連釣 3 次，下一次免費。大魚游得更刁鑽喔！");
 }
 function tryMove(dr,dc){
   if(mv||busy||buildMode)return;
