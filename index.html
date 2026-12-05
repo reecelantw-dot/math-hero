@@ -165,7 +165,8 @@
     </div>
     <div class="win">
       <details id="bankBox">
-        <summary>📥 自訂題庫（自己加題目）</summary>
+        <summary>📥 自訂題庫（自己加題目，跟著勇者走）</summary>
+        <div id="bkWho" style="font-size:13px;color:#ffd84a;margin-bottom:6px"></div>
         <div class="msg" style="text-align:left;font-size:13px;line-height:1.7">一行一題，欄位用逗號分隔：<br>
           <b>單字,意思</b>　例：<code>cello,大提琴</code>（錯誤選項自動產生）<br>
           <b>題目,答案,錯1,錯2,錯3</b>　最後可再加難度 1~3（不寫就是 1，一開始就會出現）<br>
@@ -180,9 +181,9 @@
         <div id="bkMsg" class="msg" style="text-align:left;font-size:13px;white-space:pre-wrap"></div>
       </details>
       <details id="bakBox" style="margin-top:8px">
-        <summary>📦 匯出 / 匯入遊戲紀錄（換手機、備份）</summary>
-        <textarea id="bakText" class="bk" rows="4" placeholder="按「匯出」會把全部勇者的進度壓縮成一串代碼；到另一支手機貼在這裡，按「匯入」就能接著玩。"></textarea>
-        <div class="bkrow"><button id="bakExp">📤 匯出存檔</button><button id="bakImp">📥 匯入存檔</button></div>
+        <summary>📦 匯出 / 匯入勇者紀錄（換手機、備份）</summary>
+        <textarea id="bakText" class="bk" rows="4" placeholder="先在上方選一位勇者，按「匯出」會把他的進度和自訂題庫壓縮成一串代碼；到另一支手機貼在這裡，按「匯入」就能接著玩。"></textarea>
+        <div class="bkrow"><button id="bakExp">📤 匯出選取的勇者</button><button id="bakImp">📥 匯入勇者</button></div>
         <div id="bakMsg" class="msg" style="text-align:left;font-size:13px"></div>
       </details>
     </div>
@@ -385,8 +386,9 @@ const rnd=(a,b)=>Math.floor(Math.random()*(b-a+1))+a;
 const esc=s=>s.replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 let db;try{db=JSON.parse(localStorage.getItem("mathHero"))}catch(e){}
 db=db||{chars:[],sel:null,mute:false};
-db.custom=db.custom||{};db.customOnly=db.customOnly||{};
-db.chars.forEach(c=>{c.exp=c.exp||0;c.kills=c.kills||0;c.cleared=c.cleared||{};if(c.gold===undefined)c.gold=20;if(!c.village)c.village=defaultVillage();if(c.potions===undefined)c.potions=2;if(c.elixirs===undefined)c.elixirs=0;c.tier=c.tier||1;fixVillage(c)});
+delete db.custom;delete db.customOnly;
+const fixChar=c=>{c.exp=c.exp||0;c.kills=c.kills||0;c.cleared=c.cleared||{};if(c.gold===undefined)c.gold=20;if(!c.village)c.village=defaultVillage();if(c.potions===undefined)c.potions=2;if(c.elixirs===undefined)c.elixirs=0;c.tier=c.tier||1;c.custom=c.custom&&typeof c.custom==="object"?c.custom:{};c.customOnly=c.customOnly&&typeof c.customOnly==="object"?c.customOnly:{};fixVillage(c)};
+db.chars.forEach(fixChar);
 const save=()=>{try{localStorage.setItem("mathHero",JSON.stringify(db))}catch(e){}};
 const me=()=>db.chars.find(c=>c.id===db.sel);
 let avatar=AVATARS[0];
@@ -394,22 +396,29 @@ let avatar=AVATARS[0];
 (()=>{
   const names={chi:"國文",eng:"英文",sci:"自然",soc:"社會"};
   const sel=$("bkMode"),msg=t=>$("bkMsg").textContent=t;
+  const C=()=>{const c=db.chars.find(c=>c.id===db.sel);if(c){c.custom=c.custom||{};c.customOnly=c.customOnly||{}}return c};
+  const need=()=>{if(C())return true;msg("請先在上方選擇一位勇者，自訂題庫是跟著勇者走的。");return false};
   sel.innerHTML=CUSTOM_MODES.map(m=>`<option value="${m}">${names[m]}</option>`).join("");
   const info=()=>{
-    const m=sel.value,n=(db.custom[m]||[]).length;
-    $("bkInfo").innerHTML=`${names[m]}自訂題目：<b>${n}</b> 題（上限 ${CUSTOM_MAX}）　<label><input type="checkbox" id="bkOnly" ${db.customOnly[m]?"checked":""}> 只出自訂題目</label>`;
-    $("bkOnly").onchange=e=>{db.customOnly[m]=e.target.checked;save();msg(e.target.checked?`${names[m]}城現在只會出你自訂的題目。`:`${names[m]}城恢復成內建題目和自訂題目混合出題。`)};
+    const c=C(),m=sel.value;
+    $("bkWho").textContent=c?`目前勇者：${c.avatar} ${c.name}（題庫和設定只屬於這位勇者）`:"還沒有選勇者：請先在上方點選一位勇者。";
+    if(!c){$("bkInfo").textContent="";return}
+    const n=(c.custom[m]||[]).length;
+    $("bkInfo").innerHTML=`${names[m]}自訂題目：<b>${n}</b> 題（上限 ${CUSTOM_MAX}）　<label><input type="checkbox" id="bkOnly" ${c.customOnly[m]?"checked":""}> 只出自訂題目</label>`;
+    $("bkOnly").onchange=e=>{c.customOnly[m]=e.target.checked;save();msg(e.target.checked?`${names[m]}城現在只會出你自訂的題目。`:`${names[m]}城恢復成內建題目和自訂題目混合出題。`)};
   };
   sel.onchange=()=>{info();msg("")};info();
+  window.refreshBank=info;
   const merge=(m,items,replace)=>{
-    const cur=replace?[]:[...(db.custom[m]||[])],seen=new Set(cur.map(customKey));let added=0,dup=0,over=0;
+    const c=C(),cur=replace?[]:[...(c.custom[m]||[])],seen=new Set(cur.map(customKey));let added=0,dup=0,over=0;
     for(const it of items){if(seen.has(customKey(it))){dup++;continue}if(cur.length>=CUSTOM_MAX){over++;continue}seen.add(customKey(it));cur.push(it);added++}
-    db.custom[m]=cur;return{added,dup,over};
+    c.custom[m]=cur;return{added,dup,over};
   };
   const report=(label,r,errs)=>{
     msg(`${label}：新增 ${r.added} 題`+(r.dup?`，略過重複 ${r.dup} 題`:"")+(r.over?`，超過上限略過 ${r.over} 題`:"")+(errs&&errs.length?`\n有 ${errs.length} 行格式不對沒有匯入：\n`+errs.slice(0,6).join("\n")+(errs.length>6?"\n⋯":""):""));
   };
   const doImport=async replace=>{
+    if(!need())return;
     const t=$("bkText").value.trim();
     if(!t)return msg("請先貼上題目或分享代碼。");
     if(isBankCode(t)){
@@ -429,39 +438,55 @@ let avatar=AVATARS[0];
   };
   $("bkAdd").onclick=()=>doImport(false);
   $("bkRep").onclick=()=>doImport(true);
-  $("bkExp").onclick=()=>{const m=sel.value,it=db.custom[m]||[];$("bkText").value=customToText(it);msg(it.length?`已列出${names[m]}的 ${it.length} 題，可以修改後按「取代這一科」存回去。`:`${names[m]}還沒有自訂題目。`)};
+  $("bkExp").onclick=()=>{if(!need())return;const m=sel.value,it=C().custom[m]||[];$("bkText").value=customToText(it);msg(it.length?`已列出${names[m]}的 ${it.length} 題，可以修改後按「取代這一科」存回去。`:`${names[m]}還沒有自訂題目。`)};
   $("bkCode").onclick=async()=>{
-    const n=CUSTOM_MODES.reduce((a,m)=>a+(db.custom[m]||[]).length,0);
+    if(!need())return;
+    const n=CUSTOM_MODES.reduce((a,m)=>a+(C().custom[m]||[]).length,0);
     if(!n)return msg("還沒有自訂題目可以分享。");
-    const code=await packBank(db.custom);$("bkText").value=code;
+    const code=await packBank(C().custom);$("bkText").value=code;
     try{await navigator.clipboard.writeText(code)}catch(e){}
     msg(`已產生分享代碼（共 ${n} 題、${code.length} 字），可以複製後用 LINE 傳給別人，對方貼上後按「加入題庫」。`);
   };
   $("bkSample").onclick=()=>{$("bkText").value="# 範例：單字,意思\ncello,大提琴\nviolin,小提琴\n# 完整選擇題：題目,答案,錯1,錯2,錯3,難度\n鈸的英文是？,cymbals,drums,flute,guitar,2";msg("改成你自己的題目，再按「加入題庫」。")};
-  $("bkClr").onclick=()=>{const m=sel.value;if(!(db.custom[m]||[]).length)return msg("這一科沒有自訂題目。");if(!confirm(`確定要清空${names[m]}的所有自訂題目嗎？（無法復原）`))return;db.custom[m]=[];save();info();msg("已清空。")};
+  $("bkClr").onclick=()=>{if(!need())return;const m=sel.value;if(!(C().custom[m]||[]).length)return msg("這一科沒有自訂題目。");if(!confirm(`確定要清空${C().name}的${names[m]}自訂題目嗎？（無法復原）`))return;C().custom[m]=[];save();info();msg("已清空。")};
   $("bkFile").onchange=async e=>{
     const f=e.target.files[0];if(!f)return;
     const buf=await f.arrayBuffer();let t=new TextDecoder("utf-8").decode(buf);
     if(t.includes("\uFFFD")){try{t=new TextDecoder("big5").decode(buf)}catch(_){}}
     $("bkText").value=t;e.target.value="";msg(`已讀入「${f.name}」，確認內容後按「加入題庫」。`);
   };
-  // 遊戲紀錄：整份存檔壓縮成一串 MS1: 開頭的代碼
+  // 勇者紀錄：單一勇者（含他的村莊、進度、自訂題庫）壓縮成一串 MS1: 開頭的代碼
   const bm=t=>$("bakMsg").textContent=t;
   $("bakExp").onclick=async()=>{
-    if(!db.chars.length)return bm("還沒有任何勇者，沒有紀錄可以匯出。");
+    const c=C();if(!c)return bm("請先在上方選擇要匯出的勇者。");
     try{
-      const code=await packSave(db);$("bakText").value=code;
-      let copied=false;try{await navigator.clipboard.writeText(code);copied=true}catch(e){}
-      bm(`已產生遊戲紀錄代碼（${db.chars.length} 位勇者，${code.length} 字）${copied?"，已複製到剪貼簿":"，請長按全選後複製"}。傳到另一支手機，貼在這裡按「匯入」即可。`);
+      const code=await packSave({v:2,char:c});$("bakText").value=code;
+      try{await navigator.clipboard.writeText(code)}catch(e){}
+      bm(`已產生「${c.name}」的紀錄代碼（${code.length} 字），已嘗試複製到剪貼簿；如果沒有，請長按全選後複製。到另一支手機貼在這裡按「匯入」，他就會出現在勇者清單。`);
     }catch(e){bm("匯出失敗："+e.message)}
   };
   $("bakImp").onclick=async()=>{
-    const t=$("bakText").value.trim();if(!t)return bm("請先貼上遊戲紀錄代碼。");
+    const t=$("bakText").value.trim();if(!t)return bm("請先貼上勇者紀錄代碼。");
     try{
       const o=isSaveCode(t)?await unpackSave(t):JSON.parse(t);
-      if(!o||!Array.isArray(o.chars)||!o.chars.every(c=>c&&typeof c.name==="string"))throw new Error("內容不是遊戲紀錄");
-      if(!confirm(`代碼裡有 ${o.chars.length} 位勇者。匯入會「覆蓋」這支手機上現有的全部勇者與自訂題庫，確定嗎？`))return;
-      localStorage.setItem("mathHero",JSON.stringify(o));location.reload();
+      const list=o&&o.char?[o.char]:o&&Array.isArray(o.chars)?o.chars:null;
+      if(!list||!list.length||!list.every(c=>c&&typeof c.name==="string"&&c.name))throw new Error("內容不是勇者紀錄");
+      const got=[];
+      for(const raw of list){
+        const ch=JSON.parse(JSON.stringify(raw));ch.name=String(ch.name).slice(0,8);
+        const old=db.chars.find(x=>x.id===ch.id);
+        if(old&&confirm(`這支手機上已經有「${old.name}」。\n按「確定」＝用代碼內容覆蓋他的進度；按「取消」＝另外新增成一位新勇者。`)){
+          db.chars[db.chars.indexOf(old)]=ch;
+        }else{
+          if(old||typeof ch.id!=="number")ch.id=uid();
+          let nm=ch.name,i=2;while(db.chars.some(x=>x.name===nm))nm=ch.name.slice(0,7)+i++;
+          ch.name=nm;db.chars.push(ch);
+        }
+        for(const m of Object.keys(ch.custom||{}))ch.custom[m]=Array.isArray(ch.custom[m])?ch.custom[m].filter(validItem):[];
+        fixChar(ch);got.push(ch);
+      }
+      db.sel=got[got.length-1].id;save();render();
+      bm(`匯入完成：${got.map(c=>"「"+c.name+"」").join("、")}。已經選取，可以按「冒險開始」。`);$("bakText").value="";
     }catch(e){bm("匯入失敗："+(e instanceof SyntaxError?"代碼不完整或格式錯誤":e.message))}
   };
 })();
@@ -530,6 +555,7 @@ function render(){
   $("board").innerHTML=r.length?`<table><tr><th>名次</th><th>勇者</th><th>等級</th><th>經驗</th><th>城堡</th></tr>`+
     r.map((c,i)=>`<tr><td>${["🥇","🥈","🥉"][i]||i+1}</td><td>${c.avatar} ${esc(c.name)}</td><td>${lvInfo(c.exp).lv}</td><td>${c.exp}</td><td>${MODES.filter(m=>c.cleared[m]).length}/${MODES.length}</td></tr>`).join("")+`</table>`:"還沒有紀錄";
   document.querySelectorAll(".mutebtn").forEach(b=>b.textContent=db.mute?"🔇":"🔊");
+  if(typeof refreshBank==="function")refreshBank();
 }
 $("chgNameBtn").onclick=()=>{const sc=db.chars.find(c=>c.id===db.sel),n=$("chgName").value.trim();if(!sc||!n)return;sc.name=n;$("chgName").value="";save();render()};
 $("chgAvatars").onclick=e=>{const sc=db.chars.find(c=>c.id===db.sel);if(sc&&e.target.dataset.a){sc.avatar=e.target.dataset.a;save();render()}};
@@ -539,7 +565,7 @@ $("add").onclick=()=>{
   const n=$("name").value.trim();
   if(!n)return alert("請先輸入名字喔！");
   if(db.chars.some(c=>c.name===n))return alert("這個名字已經有囉！");
-  const c={id:Date.now(),name:n,avatar,exp:0,kills:0,cleared:{},gold:20,village:defaultVillage(),potions:2,elixirs:0,tier:1};
+  const c={id:Date.now(),name:n,avatar,exp:0,kills:0,cleared:{},gold:20,village:defaultVillage(),potions:2,elixirs:0,tier:1,custom:{},customOnly:{}};
   db.chars.push(c);db.sel=c.id;$("name").value="";$("addBox").open=false;save();render();
 };
 $("chars").onclick=e=>{
@@ -1012,9 +1038,9 @@ $("useElixir").onclick=()=>useItem("elixirs");
 // 自訂題庫（使用者匯入）：有匯入題目時，至少 30% 的題目會從自訂題庫出，也可以設成「只出自訂題」
 const customExtra=(m,rev)=>m==="eng"?(rev?ENG.pic.map(x=>x[1]):ENG.zh.map(x=>x[1])):m==="chi"?CHI.syn.map(x=>x[1]):(m==="sci"?SCI:SOC).map(x=>x[1]);
 function customQ(m,dd){
-  const items=(db.custom&&db.custom[m])||[];
+  const cc=me(),items=(cc&&cc.custom&&cc.custom[m])||[];
   if(!items.length)return null;
-  const only=!!(db.customOnly&&db.customOnly[m]);
+  const only=!!(cc.customOnly&&cc.customOnly[m]);
   if(!only&&Math.random()>=Math.min(.6,Math.max(.3,items.length/(items.length+60))))return null;
   return makeCustomQ(items,dd,only,rev=>customExtra(m,rev));
 }
