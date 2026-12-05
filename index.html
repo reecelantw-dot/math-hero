@@ -262,9 +262,9 @@ const VMAP=[
 // w×h：佔用格數（升級不改變大小）；lv：每一級的圖示、價格（建造 / 升級到該級）與說明
 const BTYPES={
   deco:{n:"裝飾",w:1,h:1,sz:28,lv:[{e:"🌳",cost:3,desc:"裝飾，讓村莊更漂亮。"}]},
-  house:{n:"民宅",w:2,h:2,sz:54,lv:[{e:"🏠",cost:14,desc:"最大 HP +2，並住著一位村民。"},{e:"🏡",cost:20,desc:"最大 HP +4。"},{e:"🏘️",cost:30,desc:"最大 HP +6。"}]},
+  house:{n:"民宅",w:2,h:2,sz:54,lv:[{e:"🏠",cost:14,desc:"最大 HP +2，並住著一位村民。"},{e:"🏡",cost:20,desc:"最大 HP +4。"},{e:"🏢",cost:30,desc:"最大 HP +6。"}]},
   inn:{n:"旅館",w:2,h:2,sz:56,walk:true,uniq:true,lv:[{e:"🏨",cost:28,desc:"走進去恢復全部 HP。"},{e:"🏩",cost:35,desc:"住宿時補血藥補到至少 2 瓶。"},{e:"🏯",cost:50,desc:"住宿時補血藥補到至少 4 瓶。"}]},
-  shop:{n:"商店",w:2,h:2,sz:54,walk:true,uniq:true,lv:[{e:"🏪",cost:20,desc:"賣補血藥。"},{e:"🏬",cost:30,desc:"加賣全回復藥。"},{e:"🛍️",cost:45,desc:"所有商品打 8 折。"}]},
+  shop:{n:"商店",w:2,h:2,sz:54,walk:true,uniq:true,lv:[{e:"🏪",cost:20,desc:"賣補血藥。"},{e:"🏬",cost:30,desc:"加賣全回復藥。"},{e:"🎪",cost:45,desc:"所有商品打 8 折。"}]},
   farm:{n:"農場",w:2,h:2,sz:54,walk:true,lv:[{e:"🌾",cost:30,amt:3,desc:"每 30 秒產 3 金幣（最多存 10 次）。"},{e:"🏭",cost:50,amt:6,desc:"每 30 秒產 6 金幣。"},{e:"🏦",cost:90,amt:12,desc:"每 30 秒產 12 金幣。"}]},
   train:{n:"訓練場",w:2,h:2,sz:54,walk:true,uniq:true,lv:[{e:"🥋",cost:50,desc:"解鎖「困難」難度（獎勵 ×1.5）。"},{e:"🗼",cost:80,desc:"解鎖「地獄」難度（獎勵 ×2）。"}]},
   castle:{n:"城堡",w:3,h:3,sz:86,uniq:true,lv:[{e:"🏰",cost:60,desc:"戰鬥獲得的金幣 +25%。"},{e:"🏰",cost:90,desc:"金幣 +25%，戰勝後回復 3 HP。"},{e:"🏰",cost:140,desc:"金幣 +50%，戰勝後回復 3 HP。"}]}
