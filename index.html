@@ -572,7 +572,7 @@ function startFishing(){
   const tot=()=>{$("fTot").textContent=`已釣 ${c.fished||0} 次　💰 ${c.gold}`};
   const idle=(msg,e)=>{phase="idle";cancelAnimationFrame(raf);clearTimeout(tm);bar.style.visibility="hidden";big.textContent=e||"🌊";st.textContent=msg;go.textContent="🎣 拋竿（花 1💰）";go.disabled=c.gold<FCOST;tot()};
   const pick=()=>{let r=Math.random()*FISH.reduce((a,f)=>a+f.w,0);for(const f of FISH){if((r-=f.w)<0)return f}return FISH[1]};
-  const pos=t=>{const p=(t/1000*(0.55+(0.12-fish.z)*2.2))%2;return p<1?p:2-p};
+  const pos=t=>{const p=(t/1000*(0.5+(0.4-fish.z)*1.5))%2;return p<1?p:2-p};
   const tick=now=>{
     if(phase!=="reel")return;
     const t=now-t0;cur.style.left=pos(t)*100+"%";
