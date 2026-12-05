@@ -794,8 +794,10 @@ function startFishing(){
   ov.classList.remove("hide");
   const big=$("fBig"),st=$("fSt"),bar=$("fBar"),zone=$("fZone"),cur=$("fCur"),go=$("fGo");
   let phase="idle",fish=null,t0=0,zl=0,raf=0,tm=0,streak=0,freeCast=false;c.dex=c.dex||{};
+  const showDex=()=>{const d=$("fDex");if(d.style.display!=="block")return;
+    d.innerHTML=`<div style="color:#ffd84a">圖鑑 ${FISH.filter(f=>c.dex[f.n]).length}/${FISH.length}${c.dexDone?"（已領集滿獎勵）":"　集滿 +30💰"}</div>`+FISH.map(f=>c.dex[f.n]?`${f.e} ${f.n} ×${c.dex[f.n]}`:"❓ ？？？").join("　")};
   const tot=()=>{$("fTot").textContent=`已釣 ${c.fished||0} 次　💰 ${c.gold}`};
-  const idle=(msg,e)=>{phase="idle";cancelAnimationFrame(raf);clearTimeout(tm);bar.style.visibility="hidden";big.textContent=e||"🌊";st.textContent=msg;go.textContent=freeCast?"🎣 拋竿（免費！）":"🎣 拋竿（花 1💰）";go.disabled=!freeCast&&c.gold<FCOST;tot()};
+  const idle=(msg,e)=>{phase="idle";cancelAnimationFrame(raf);clearTimeout(tm);bar.style.visibility="hidden";big.textContent=e||"🌊";st.textContent=msg;go.textContent=freeCast?"🎣 拋竿（免費！）":"🎣 拋竿（花 1💰）";go.disabled=!freeCast&&c.gold<FCOST;tot();showDex()};
   const pick=()=>{let r=Math.random()*FISH.reduce((a,f)=>a+f.w,0);for(const f of FISH){if((r-=f.w)<0)return f}return FISH[1]};
   const pos=t=>{const[A,B]=FMOVE[fish.m||0];const tt=t+A*Math.sin(t/B);const p=(Math.max(tt,0)/1000*(0.5+(0.4-fish.z)*1.5))%2;return p<1?p:2-p};
   const tick=now=>{
@@ -842,8 +844,7 @@ function startFishing(){
   };
   const key=e=>{if(e.key===" "||e.key==="Enter"){e.preventDefault();act()}else if(e.key==="Escape")quit()};
   document.addEventListener("keydown",key,true);
-  $("fDexB").onclick=()=>{const d=$("fDex");if(d.style.display==="block"){d.style.display="none";return}
-    d.innerHTML=`<div style="color:#ffd84a">圖鑑 ${FISH.filter(f=>c.dex[f.n]).length}/${FISH.length}${c.dexDone?"（已領集滿獎勵）":"　集滿 +30💰"}</div>`+FISH.map(f=>c.dex[f.n]?`${f.e} ${f.n} ×${c.dex[f.n]}`:"❓ ？？？").join("　");d.style.display="block"};
+  $("fDexB").onclick=()=>{const d=$("fDex");if(d.style.display==="block"){d.style.display="none";return}d.style.display="block";showDex()};
   go.onclick=act;bar.onclick=act;$("fQuit").onclick=quit;
   idle("每次拋竿要花 1💰。連釣 3 次，下一次免費。大魚游得更刁鑽喔！");
 }
