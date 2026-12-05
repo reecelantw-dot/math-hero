@@ -133,6 +133,10 @@
     <div class="win">
       <h2>▶ 選擇勇者</h2>
       <div class="pick" id="chars"></div>
+      <details id="chgBox" class="hide" style="margin-top:10px">
+        <summary>🎭 更換頭像</summary>
+        <div class="avatars" id="chgAvatars"></div>
+      </details>
       <div id="noChar" class="msg">還沒有勇者，先登錄一位吧！</div>
     </div>
     <div class="win">
@@ -383,6 +387,9 @@ function show(id){
 
 /* ================= 登入 / 選角 ================= */
 function render(){
+  const sc=db.chars.find(c=>c.id===db.sel);
+  $("chgBox").classList.toggle("hide",!sc);
+  if(sc){$("chgBox").querySelector("summary").textContent=`🎭 更換「${sc.name}」的頭像`;$("chgAvatars").innerHTML=AVATARS.map(a=>`<span class="${a===sc.avatar?"on":""}" data-a="${a}">${a}</span>`).join("")}
   $("avatars").innerHTML=AVATARS.map(a=>`<span class="${a===avatar?"on":""}" data-a="${a}">${a}</span>`).join("");
   $("chars").innerHTML=db.chars.map(c=>`<div class="char ${c.id===db.sel?"on":""}" data-id="${c.id}"><span class="av">${c.avatar}</span>${esc(c.name)}<br>Lv ${lvInfo(c.exp).lv}<span class="x" data-del="${c.id}">✕</span></div>`).join("");
   $("noChar").classList.toggle("hide",db.chars.length>0);
@@ -391,6 +398,7 @@ function render(){
     r.map((c,i)=>`<tr><td>${["🥇","🥈","🥉"][i]||i+1}</td><td>${c.avatar} ${esc(c.name)}</td><td>${lvInfo(c.exp).lv}</td><td>${c.exp}</td><td>${MODES.filter(m=>c.cleared[m]).length}/${MODES.length}</td></tr>`).join("")+`</table>`:"還沒有紀錄";
   document.querySelectorAll(".mutebtn").forEach(b=>b.textContent=db.mute?"🔇":"🔊");
 }
+$("chgAvatars").onclick=e=>{const sc=db.chars.find(c=>c.id===db.sel);if(sc&&e.target.dataset.a){sc.avatar=e.target.dataset.a;save();render()}};
 $("avatars").onclick=e=>{if(e.target.dataset.a){avatar=e.target.dataset.a;render()}};
 document.querySelectorAll(".mutebtn").forEach(b=>b.onclick=()=>{db.mute=!db.mute;save();render()});
 $("add").onclick=()=>{
