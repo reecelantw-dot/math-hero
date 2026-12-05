@@ -230,19 +230,20 @@ const CASTLES={
   add:{name:"加法城",boss:{n:"加法龍",e:"🐉",hp:6}},
   sub:{name:"減法城",boss:{n:"減法鬼",e:"👹",hp:7}},
   mul:{name:"乘法城",boss:{n:"乘法魔王",e:"😈",hp:8}},
+  div:{name:"除法城",boss:{n:"除法暴龍",e:"🦖",hp:9}},
   chi:{name:"國文城",boss:{n:"國文魔王",e:"👺",hp:8}},
   eng:{name:"英文城",boss:{n:"英文巫師",e:"🧙",hp:8}},
   sci:{name:"自然城",boss:{n:"自然機器人",e:"🤖",hp:8}},
   soc:{name:"社會城",boss:{n:"社會石像",e:"🗿",hp:8}}
 };
 const MONS=[{n:"史萊姆",e:"💧",hp:3},{n:"蝙蝠",e:"🦇",hp:3},{n:"毒蛇",e:"🐍",hp:4},{n:"大蜘蛛",e:"🕷️",hp:4},{n:"幽靈",e:"👻",hp:4}];
-const MODES=["add","sub","mul","chi","eng","sci","soc"];
+const MODES=["add","sub","mul","div","chi","eng","sci","soc"];
 // T 樹  W 水  . 草地  = 道路  V 村莊入口  1 加法城  2 減法城  3 乘法城
 const MAP=[
 "TTTTTTTTTTTTTTT",
 "T..1..T..2..T3T",
 "T.....T.....T.T",
-"T.TT..WW......T",
+"T.TT..WW..8...T",
 "T6.....WW.....T",
 "T..===.....TT.T",
 "T..=V=......7.T",
@@ -251,7 +252,7 @@ const MAP=[
 "T.............T",
 "TTTTTTTTTTTTTTT"];
 const COLS=15,ROWS=11,TS=32,TIME=12;
-const CASTLE_CH={"1":"add","2":"sub","3":"mul","4":"chi","5":"eng","6":"sci","7":"soc"};
+const CASTLE_CH={"1":"add","2":"sub","3":"mul","4":"chi","5":"eng","6":"sci","7":"soc","8":"div"};
 // 村莊：G 是出口，只有 . 可以蓋建築
 const VMAP=[
 "TTTTTTTTTTTTTTT",
@@ -838,7 +839,7 @@ function buildUp(commit){
 }
 
 /* ================= 錯題本 ================= */
-const MODENAME={add:"加法",sub:"減法",mul:"乘法",chi:"國文",eng:"英文",sci:"自然",soc:"社會"};
+const MODENAME={add:"加法",sub:"減法",mul:"乘法",div:"除法",chi:"國文",eng:"英文",sci:"自然",soc:"社會"};
 function updateBook(){const n=(me().wrong||[]).length;$("bookBtn").textContent=`📕 錯題本（${n}）`}
 async function bookMenu(){
   const c=me();
@@ -905,7 +906,16 @@ $("useElixir").onclick=()=>useItem("elixirs");
 /* ================= 戰鬥 ================= */
 // 題目難度 = 科目熟練度（1~5）+ 挑戰難度（普通 +0 / 困難 +1 / 地獄 +2）
 const R7=(arr,e)=>arr[Math.min(arr.length,e)-1];
+// 避免短時間內重複出同一題：最近 10 題不重複（題庫太小時最多重試 12 次）
+const recentQ={};
 function makeQ(mode,tier=1,lv=1){
+  const rc=recentQ[mode]=recentQ[mode]||[];
+  let q;
+  for(let i=0;i<12;i++){q=makeQ1(mode,tier,lv);if(!rc.includes(q.text))break}
+  rc.push(q.text);if(rc.length>10)rc.shift();
+  return q;
+}
+function makeQ1(mode,tier=1,lv=1){
   const e=lv+tier-1;
   if(mode==="chi")return makeChi(Math.min(3,Math.ceil(e/2)));
   if(mode==="eng")return makeEng(Math.min(3,Math.ceil(e/2)));
@@ -915,13 +925,17 @@ function makeQ(mode,tier=1,lv=1){
   const spread=6+e*3;
   if(mode==="add"){const[lo,hi]=R7([[5,30],[10,60],[20,120],[50,250],[100,500],[200,900],[500,2000]],e);a=rnd(lo,hi);b=rnd(lo,hi);ans=a+b;text=`${a} + ${b}`}
   else if(mode==="sub"){const[lo,hi]=R7([[10,50],[20,99],[50,200],[100,400],[200,700],[300,999],[500,2000]],e);a=rnd(lo,hi);b=rnd(1,a-1);ans=a-b;text=`${a} − ${b}`}
+  else if(mode==="div"){
+    const[a1,a2,b1,b2]=R7([[2,5,2,5],[2,9,2,9],[2,12,2,12],[11,19,2,9],[11,25,2,9],[11,25,6,12],[21,40,3,9]],e);
+    b=rnd(b1,b2);ans=rnd(a1,a2);a=ans*b;text=`${a} ÷ ${b}`;
+  }
   else{
     const[a1,a2,b1,b2]=R7([[2,5,2,5],[2,9,2,9],[2,12,2,12],[11,19,2,9],[11,25,2,9],[11,25,6,12],[21,40,3,9]],e);
     a=rnd(a1,a2);b=rnd(b1,b2);ans=a*b;text=`${a} × ${b}`;
   }
   const s=new Set([ans]);
   while(s.size<4){
-    const d=mode==="mul"?[a*(b+rnd(-2,2)),(a+rnd(-2,2))*b,ans+rnd(-6,6)][rnd(0,2)]:ans+rnd(-spread,spread);
+    const d=mode==="div"?ans+rnd(-5,5):mode==="mul"?[a*(b+rnd(-2,2)),(a+rnd(-2,2))*b,ans+rnd(-6,6)][rnd(0,2)]:ans+rnd(-spread,spread);
     if(d>0)s.add(d);
   }
   return{text,ans,opts:[...s].sort(()=>Math.random()-.5)};
@@ -993,7 +1007,7 @@ async function battle(mon,mode,boss){
   await say(M,boss?`${nm}擋住了去路！`:`${nm}出現了！`,900);
   let result="win";
   while(true){
-    await say(M,!["add","sub","mul"].includes(mode)?"請回答問題，發動攻擊！":"請解開算式，發動攻擊！",200);
+    await say(M,!["add","sub","mul","div"].includes(mode)?"請回答問題，發動攻擊！":"請解開算式，發動攻擊！",200);
     const r=await ask(mode);
     if(r.flee){await say(M,`${c.name}逃跑了！`,600);result="flee";break}
     if(r.sk){sfx.lvup();await say(M,r.sk,1100)}
