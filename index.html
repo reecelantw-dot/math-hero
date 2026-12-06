@@ -179,6 +179,7 @@
         <div id="bkWho" style="font-size:13px;color:#ffd84a;margin-bottom:6px"></div>
         <div class="msg" style="text-align:left;font-size:13px;line-height:1.7">一行一題，欄位用逗號分隔：<br>
           <b>單字,意思</b>　例：<code>cello,大提琴</code>（錯誤選項自動產生）<br>
+          <b>填充題</b>：題目裡用 <code>___</code> 當空格，例：<code>I like ___.,apples</code>（會變成選擇式填空，錯誤選項自動從其他填充題挑；題目含逗號就改用 <code>|</code> 分隔）<br>
           <b>題目,答案,錯1,錯2,錯3</b>　最後可再加難度 1~3（不寫就是 1，一開始就會出現）<br>
           也可以直接貼上別人給你的 <b>MH1: 開頭分享代碼</b>，或選擇 .txt / .csv 檔案。</div>
         <select id="bkMode" class="bk"></select>
@@ -310,6 +311,7 @@
     <details><summary>📥 自訂題庫（自己加題目）</summary><ul>
       <li>先點選勇者，再展開登入頁的「📥 自訂題庫」。題庫跟著這位勇者走，只能加到國文、英文、自然、社會四科。</li>
       <li>加進去的題目會列在「📃 題目列表」，點每題右邊的 ✕ 就能單題刪除；也可以用「🗑 清空這一科」一次全部清掉。</li>
+      <li><b>填充題</b>：題目裡用 <code>___</code>（兩個以上底線）、<code>＿</code> 或 <code>（　）</code> 當空格，例如 <code>我最喜歡吃___,蘋果</code>。遊戲會把答案和其他填充題的答案混成 4 個選項讓孩子點選；填充題至少要有 4 題，選項才夠。題目裡有逗號時，改用 <code>|</code> 分隔，例如 <code>Tom likes ___, but not milk.|tea</code>。</li>
       <li><b>單字題</b>（一行一題）：<code>cello,大提琴</code>，錯誤選項會自動產生；英文單字會隨機出「英文→中文」或「中文→英文」。</li>
       <li><b>選擇題</b>：<code>題目,答案,錯1,錯2,錯3</code>，後面可以再加難度 1～3。例：<code>鈸的英文是？,cymbals,drums,flute,guitar,2</code></li>
       <li>欄位可以用逗號、Tab 或 <code>|</code> 分隔；<code>#</code> 開頭的行是註解。難度不寫就是 1，一開始就會出現。</li>
@@ -1225,6 +1227,11 @@ function speakEn(q){
   try{
     if(db.mute||!window.speechSynthesis)return;
     const ans=String(q.ans),isW=x=>/^[A-Za-z][A-Za-z' -]*$/.test(x);
+    if(/_{2,}|＿/.test(q.text)&&isW(ans)){   // 填空題：唸出補好答案的整句
+      const t=(q.text.replace(/_{2,}|＿+/g," "+ans+" ").match(/[A-Za-z][A-Za-z' ,.!?-]*/g)||[]).join(" ").trim();
+      if(t){speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang="en-US";u.rate=.8;speechSynthesis.speak(u)}
+      return;
+    }
     const parts=[];
     for(let w of String(q.text).match(/[A-Za-z_][A-Za-z_' -]*/g)||[]){
       w=w.trim();

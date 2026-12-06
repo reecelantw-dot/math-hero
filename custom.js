@@ -28,6 +28,8 @@ function parseCustom(text){
 const customKey=it=>it[0]+"\u0001"+it[1];
 function customDiff(it){return it.length===3?it[2]:it[5]}
 function customToText(items){return items.map(it=>it.length===3?`${it[0]},${it[1]},${it[2]}`:it.join(",")).join("\n")}
+// 填充題：題目裡有 ___（兩個以上底線）、＿ 或（　）空格，寫成「題目,答案」就會變成選擇式填空
+const customBlank=t=>/_{2,}|＿|（\s*）|\(\s*\)/.test(t);
 // 回傳一題；沒有可用題目時回傳 null。items 是這個科目的自訂題庫，extra(zhToEn) 提供不夠時補充用的錯誤選項。
 function makeCustomQ(items,dd,only,extra){
   const list=only?items:items.filter(it=>customDiff(it)<=dd);
@@ -36,7 +38,16 @@ function makeCustomQ(items,dd,only,extra){
   if(it.length>3)return{text:it[0],ans:it[1],opts:_shuf([it[1],it[2],it[3],it[4]]),chi:true};
   // 簡易單字題
   let text,ans,pool;
-  const pairs=items.filter(x=>x.length===3);
+  const pairs=items.filter(x=>x.length===3&&!customBlank(x[0]));
+  if(customBlank(it[0])){
+    const fills=items.filter(x=>x.length===3&&customBlank(x[0]));
+    const cjk=x=>/[^\x00-\x7F]/.test(x),same=x=>cjk(x)===cjk(it[1]);   // 優先挑同種文字的答案當錯誤選項
+    let wrong=_others([...new Set(fills.map(x=>x[1]).filter(same))],3,it[1]);
+    if(wrong.length<3)wrong=wrong.concat(_others([...new Set(fills.map(x=>x[1]))].filter(x=>!wrong.includes(x)),3-wrong.length,it[1]));
+    if(wrong.length<3)wrong=wrong.concat(_others([...new Set(pairs.map(x=>x[1]).concat(extra(false)))].filter(x=>!wrong.includes(x)),3-wrong.length,it[1]));
+    if(wrong.length<3)return null;
+    return{text:it[0],ans:it[1],opts:_shuf([it[1],...wrong]),chi:true};
+  }
   if(/[A-Za-z]/.test(it[0])&&/[^\x00-\x7F]/.test(it[1])&&Math.random()<.3){
     text=`「${it[1]}」的英文是？`;ans=it[0];pool=pairs.map(x=>x[0]).concat(extra(true));
   }else if(/[A-Za-z]/.test(it[0])&&/[^\x00-\x7F]/.test(it[1])){
