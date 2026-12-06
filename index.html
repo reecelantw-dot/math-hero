@@ -183,6 +183,7 @@
           也可以直接貼上別人給你的 <b>MH1: 開頭分享代碼</b>，或選擇 .txt / .csv 檔案。</div>
         <select id="bkMode" class="bk"></select>
         <div id="bkInfo" style="font-size:13px;margin:6px 0"></div>
+        <div id="bkList" style="font-size:13px;margin-bottom:6px"></div>
         <textarea id="bkText" class="bk" rows="7" placeholder="在這裡貼上題目或分享代碼⋯"></textarea>
         <input type="file" id="bkFile" accept=".txt,.csv,text/plain,text/csv" style="margin:6px 0">
         <div class="bkrow"><button id="bkAdd">➕ 加入題庫</button><button id="bkRep">♻️ 取代這一科</button></div>
@@ -308,6 +309,7 @@
     </ul></details>
     <details><summary>📥 自訂題庫（自己加題目）</summary><ul>
       <li>先點選勇者，再展開登入頁的「📥 自訂題庫」。題庫跟著這位勇者走，只能加到國文、英文、自然、社會四科。</li>
+      <li>加進去的題目會列在「📃 題目列表」，點每題右邊的 ✕ 就能單題刪除；也可以用「🗑 清空這一科」一次全部清掉。</li>
       <li><b>單字題</b>（一行一題）：<code>cello,大提琴</code>，錯誤選項會自動產生；英文單字會隨機出「英文→中文」或「中文→英文」。</li>
       <li><b>選擇題</b>：<code>題目,答案,錯1,錯2,錯3</code>，後面可以再加難度 1～3。例：<code>鈸的英文是？,cymbals,drums,flute,guitar,2</code></li>
       <li>欄位可以用逗號、Tab 或 <code>|</code> 分隔；<code>#</code> 開頭的行是註解。難度不寫就是 1，一開始就會出現。</li>
@@ -490,7 +492,7 @@ let avatar=AVATARS[0];
   const C=()=>{const c=db.chars.find(c=>c.id===db.sel);if(c){c.custom=c.custom||{};c.customOnly=c.customOnly||{}}return c};
   const need=()=>{if(C())return true;msg("請先在上方選擇一位勇者，自訂題庫是跟著勇者走的。");return false};
   sel.innerHTML=CUSTOM_MODES.map(m=>`<option value="${m}">${names[m]}</option>`).join("");
-  const info=()=>{
+  let info=()=>{
     const c=C(),m=sel.value;
     $("bkWho").textContent=c?`目前勇者：${c.avatar} ${c.name}（題庫和設定只屬於這位勇者）`:"還沒有選勇者：請先在上方點選一位勇者。";
     if(!c){$("bkInfo").textContent="";return}
@@ -498,6 +500,17 @@ let avatar=AVATARS[0];
     $("bkInfo").innerHTML=`${names[m]}自訂題目：<b>${n}</b> 題（上限 ${CUSTOM_MAX}）　<label><input type="checkbox" id="bkOnly" ${c.customOnly[m]?"checked":""}> 只出自訂題目</label>`;
     $("bkOnly").onchange=e=>{c.customOnly[m]=e.target.checked;save();msg(e.target.checked?`${names[m]}城現在只會出你自訂的題目。`:`${names[m]}城恢復成內建題目和自訂題目混合出題。`)};
   };
+  let listOpen=false;
+  const list=()=>{
+    const c=C(),box=$("bkList");if(!c){box.innerHTML="";return}
+    const it=c.custom[sel.value]||[];
+    if(!it.length){box.innerHTML="";return}
+    box.innerHTML=`<details ${listOpen?"open":""}><summary style="cursor:pointer">📃 題目列表（點 ✕ 可單題刪除）</summary><div style="max-height:200px;overflow:auto;border:1px solid #555;border-radius:6px;margin-top:4px">`+
+      it.map((x,i)=>`<div style="display:flex;gap:6px;align-items:center;padding:3px 6px;border-bottom:1px solid #333"><span style="flex:1;word-break:break-all">${esc(x[0])} → ${esc(x.length===3?x[1]:x[1])}${x.length===6&&x[5]>1?`　<small style="color:#888">難度${x[5]}</small>`:""}</span><button data-i="${i}" style="flex:0 0 auto;font-size:13px;padding:1px 8px">✕</button></div>`).join("")+`</div></details>`;
+    box.querySelector("details").ontoggle=e=>{listOpen=e.target.open};
+    box.querySelectorAll("button[data-i]").forEach(b=>b.onclick=()=>{const a=c.custom[sel.value];a.splice(+b.dataset.i,1);save();info();msg("已刪除 1 題。")});
+  };
+  const info0=info;info=()=>{info0();list()};
   sel.onchange=()=>{info();msg("")};info();
   window.refreshBank=info;
   const merge=(m,items,replace)=>{
