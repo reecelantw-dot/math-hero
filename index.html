@@ -1228,7 +1228,7 @@ function speakEn(q){
     if(db.mute||!window.speechSynthesis)return;
     const ans=String(q.ans),isW=x=>/^[A-Za-z][A-Za-z' -]*$/.test(x);
     if(/_{2,}|＿/.test(q.text)&&isW(ans)){   // 填空題：唸出補好答案的整句
-      const t=(q.text.replace(/_{2,}|＿+/g," "+ans+" ").match(/[A-Za-z][A-Za-z' ,.!?-]*/g)||[]).join(" ").trim();
+      const t=(q.text.replace(/_{2,}|＿+/g,ans).match(/[A-Za-z][A-Za-z' ,.!?-]*/g)||[]).join(" ").trim();
       if(t){speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang="en-US";u.rate=.8;speechSynthesis.speak(u)}
       return;
     }
