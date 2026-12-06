@@ -56,8 +56,10 @@ async function _pack(pre,obj){
   if(typeof CompressionStream!=="undefined"){try{bytes=await _stream(bytes,CompressionStream,"deflate-raw");tag="1"}catch(e){}}
   return pre+tag+":"+_b64(bytes);
 }
+// 容錯：代碼被 LINE／備忘錄換行、前後多了文字、冒號變全形時，也能找回來
+const _clean=t=>{const m=String(t).replace(/[：﹕]/g,":").match(/M[HS][01]:[A-Za-z0-9_\-\s]+/);return m?m[0].replace(/\s+/g,""):String(t).trim()};
 async function _unpack(code,pre){
-  code=String(code).trim();
+  code=_clean(code);
   if(!new RegExp("^"+pre+"[01]:[A-Za-z0-9_-]+$").test(code))throw new Error("這不是有效的代碼，請確認有完整複製");
   let bytes;try{bytes=_unb64(code.slice(4))}catch(e){throw new Error("代碼不完整或被截斷")}
   if(code[2]==="1"){
@@ -67,8 +69,8 @@ async function _unpack(code,pre){
   return JSON.parse(new TextDecoder().decode(bytes));
 }
 const packBank=c=>_pack("MH",c),packSave=d=>_pack("MS",d),unpackSave=code=>_unpack(code,"MS");
-const isBankCode=t=>/^MH[01]:[A-Za-z0-9_-]+$/.test(String(t).trim());
-const isSaveCode=t=>/^MS[01]:[A-Za-z0-9_-]+$/.test(String(t).trim());
+const isBankCode=t=>/^MH[01]:[A-Za-z0-9_-]+$/.test(_clean(t));
+const isSaveCode=t=>/^MS[01]:[A-Za-z0-9_-]+$/.test(_clean(t));
 function validItem(it){
   if(!Array.isArray(it)||!it.every((x,i)=>typeof x==="string"?x&&x.length<=40:i===it.length-1&&[1,2,3].includes(x)))return false;
   if(it.length===3)return typeof it[0]==="string"&&typeof it[1]==="string"&&[1,2,3].includes(it[2]);

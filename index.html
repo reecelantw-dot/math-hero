@@ -572,6 +572,7 @@ let avatar=AVATARS[0];
   $("bakImp").onclick=async()=>{
     const t=$("bakText").value.trim();if(!t)return bm("請先貼上勇者紀錄代碼。");
     try{
+      if(!isSaveCode(t)&&!/^[\[{]/.test(t))throw new Error(/M[HS][01][:：]/.test(t)?"這看起來是自訂題庫代碼或代碼不完整，請貼上「匯出勇者」產生的 MS 開頭代碼":"這不是勇者紀錄代碼，請確認有完整複製（應該是 MS1: 開頭）");
       const o=isSaveCode(t)?await unpackSave(t):JSON.parse(t);
       const list=o&&o.char?[o.char]:o&&Array.isArray(o.chars)?o.chars:null;
       if(!list||!list.length||!list.every(c=>c&&typeof c.name==="string"&&c.name))throw new Error("內容不是勇者紀錄");
