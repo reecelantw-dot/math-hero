@@ -514,12 +514,15 @@ let avatar=AVATARS[0];
   sel.onchange=()=>{info();msg("")};info();
   window.refreshBank=info;
   const merge=(m,items,replace)=>{
-    const c=C(),cur=replace?[]:[...(c.custom[m]||[])],seen=new Set(cur.map(customKey));let added=0,dup=0,over=0;
-    for(const it of items){if(seen.has(customKey(it))){dup++;continue}if(cur.length>=CUSTOM_MAX){over++;continue}seen.add(customKey(it));cur.push(it);added++}
-    c.custom[m]=cur;return{added,dup,over};
+    const c=C(),cur=replace?[]:[...(c.custom[m]||[])],seen=new Set(cur.map(customKey));let added=0,dup=0,over=0,upd=0;
+    for(const it of items){if(seen.has(customKey(it))){dup++;continue}
+      // 同一個題目文字（完整選擇題）重新匯入時，用新的內容更新舊的，避免新舊答案並存
+      const k=it.length>3?cur.findIndex(x=>x.length>3&&x[0]===it[0]):-1;
+      if(k>=0){seen.delete(customKey(cur[k]));cur[k]=it;seen.add(customKey(it));upd++;continue}if(cur.length>=CUSTOM_MAX){over++;continue}seen.add(customKey(it));cur.push(it);added++}
+    c.custom[m]=cur;return{added,dup,over,upd};
   };
   const report=(label,r,errs)=>{
-    msg(`${label}：新增 ${r.added} 題`+(r.dup?`，略過重複 ${r.dup} 題`:"")+(r.over?`，超過上限略過 ${r.over} 題`:"")+(errs&&errs.length?`\n有 ${errs.length} 行格式不對沒有匯入：\n`+errs.slice(0,6).join("\n")+(errs.length>6?"\n⋯":""):""));
+    msg(`${label}：新增 ${r.added} 題`+(r.upd?`，更新 ${r.upd} 題（題目相同、內容改了）`:"")+(r.dup?`，略過重複 ${r.dup} 題`:"")+(r.over?`，超過上限略過 ${r.over} 題`:"")+(errs&&errs.length?`\n有 ${errs.length} 行格式不對沒有匯入：\n`+errs.slice(0,6).join("\n")+(errs.length>6?"\n⋯":""):""));
   };
   const doImport=async replace=>{
     if(!need())return;
