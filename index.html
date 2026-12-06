@@ -184,7 +184,7 @@
         <select id="bkMode" class="bk"></select>
         <div id="bkInfo" style="font-size:13px;margin:6px 0"></div>
         <div id="bkList" style="font-size:13px;margin-bottom:6px"></div>
-        <textarea id="bkText" class="bk" rows="7" placeholder="在這裡貼上題目或分享代碼⋯"></textarea>
+        <textarea autocapitalize="off" autocorrect="off" spellcheck="false" id="bkText" class="bk" rows="7" placeholder="在這裡貼上題目或分享代碼⋯"></textarea>
         <input type="file" id="bkFile" accept=".txt,.csv,text/plain,text/csv" style="margin:6px 0">
         <div class="bkrow"><button id="bkAdd">➕ 加入題庫</button><button id="bkRep">♻️ 取代這一科</button></div>
         <div class="bkrow"><button id="bkExp">📋 顯示這一科題目</button><button id="bkCode">🔗 產生分享代碼</button></div>
@@ -193,7 +193,7 @@
       </details>
       <details id="bakBox" style="margin-top:8px">
         <summary>📦 匯出 / 匯入勇者紀錄（換手機、備份）</summary>
-        <textarea id="bakText" class="bk" rows="4" placeholder="先在上方選一位勇者，按「匯出」會把他的進度和自訂題庫壓縮成一串代碼；到另一支手機貼在這裡，按「匯入」就能接著玩。"></textarea>
+        <textarea autocapitalize="off" autocorrect="off" spellcheck="false" id="bakText" class="bk" rows="4" placeholder="先在上方選一位勇者，按「匯出」會把他的進度和自訂題庫壓縮成一串代碼；到另一支手機貼在這裡，按「匯入」就能接著玩。"></textarea>
         <div class="bkrow"><button id="bakExp">📤 匯出選取的勇者</button><button id="bakImp">📥 匯入勇者</button></div>
         <div id="bakMsg" class="msg" style="text-align:left;font-size:13px"></div>
       </details>
@@ -572,7 +572,7 @@ let avatar=AVATARS[0];
   $("bakImp").onclick=async()=>{
     const t=$("bakText").value.trim();if(!t)return bm("請先貼上勇者紀錄代碼。");
     try{
-      if(!isSaveCode(t)&&!/^[\[{]/.test(t))throw new Error(/M[HS][01][:：]/.test(t)?"這看起來是自訂題庫代碼或代碼不完整，請貼上「匯出勇者」產生的 MS 開頭代碼":"這不是勇者紀錄代碼，請確認有完整複製（應該是 MS1: 開頭）");
+      if(!isSaveCode(t)&&!/^[\[{]/.test(t))throw new Error(/m[hs][01][:：]/i.test(t)?"這看起來是自訂題庫代碼或代碼不完整，請貼上「匯出勇者」產生的 MS 開頭代碼":"這不是勇者紀錄代碼，請確認有完整複製（應該是 MS1: 開頭）");
       const o=isSaveCode(t)?await unpackSave(t):JSON.parse(t);
       const list=o&&o.char?[o.char]:o&&Array.isArray(o.chars)?o.chars:null;
       if(!list||!list.length||!list.every(c=>c&&typeof c.name==="string"&&c.name))throw new Error("內容不是勇者紀錄");

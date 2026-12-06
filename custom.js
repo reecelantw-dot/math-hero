@@ -57,7 +57,7 @@ async function _pack(pre,obj){
   return pre+tag+":"+_b64(bytes);
 }
 // 容錯：代碼被 LINE／備忘錄換行、前後多了文字、冒號變全形時，也能找回來
-const _clean=t=>{const m=String(t).replace(/[：﹕]/g,":").match(/M[HS][01]:[A-Za-z0-9_\-\s]+/);return m?m[0].replace(/\s+/g,""):String(t).trim()};
+const _clean=t=>{const m=String(t).replace(/[：﹕]/g,":").match(/m[hs][01]:[A-Za-z0-9_\-\s]+/i);return m?(m[0].slice(0,3).toUpperCase()+m[0].slice(3)).replace(/\s+/g,""):String(t).trim()};   // 開頭 MS1:/MH1: 不分大小寫（iPad 會自動改成 ms1:）
 async function _unpack(code,pre){
   code=_clean(code);
   if(!new RegExp("^"+pre+"[01]:[A-Za-z0-9_-]+$").test(code))throw new Error("這不是有效的代碼，請確認有完整複製");
