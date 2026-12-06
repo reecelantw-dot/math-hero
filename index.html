@@ -246,6 +246,7 @@
       <div class="win msgwin" id="bMsg"></div>
       <div class="win qwin" id="bCmd">
         <div id="skTag" style="font-size:12px;color:#9fb4ff;text-align:center"></div>
+      <div id="readRow" style="display:none;text-align:center;font-size:13px;margin-top:2px"><button id="readQ" style="font-size:13px;padding:2px 10px">🔈 唸題目</button>　<label style="cursor:pointer"><input type="checkbox" id="autoRead"> 自動唸</label></div>
       <div id="bq"></div>
         <div class="tbar" id="tbar" style="margin-bottom:0"><i id="tfill"></i></div>
       </div>
@@ -327,6 +328,7 @@
     </ul></details>
     <details><summary>💡 小提醒</summary><ul>
       <li>右上角的 🔊 可以開關音效。英文題答完後會唸出單字（用手機或平板內建的語音，🔇 靜音時不會唸）。</li>
+      <li>國文、自然、社會的題目有「🔈 唸題目」按鈕，會用中文語音唸出題目和選項；勾選「自動唸」，每題出現就自動唸。（部分手機要先點過畫面才會自動發聲）</li>
       <li>手機直向和橫向都能玩，橫向會變成類似手遊的操作配置，操作比較順手。</li>
       <li>遊戲更新後，如果畫面沒變，請在手機瀏覽器強制重新整理（或關掉頁面再開）。</li>
       <li>題目都是自編的，內容建議由老師或家長檢查是否符合年級；發現有錯的，可以用自訂題庫補充自己的題目。</li>
@@ -1222,6 +1224,20 @@ function syncWrong(cc){
     if(it&&(String(w.ans)!==it[1]||w.opts.length!==4)){w.ans=it[1];w.opts=[it[1],it[2],it[3],it[4]]}
   }
 }
+// 國文／自然／社會：把題目和選項用中文語音唸出來（給還沒學過那些字的小朋友）
+let curQ=null;
+function speakQ(){
+  try{
+    if(!curQ||!window.speechSynthesis)return;
+    const fix=t=>String(t).replace(/_{2,}|＿+|（\s*）|\(\s*\)/g,"空格").replace(/[「」『』]/g,"");
+    const q=curQ,t=fix(q.text)+"。選項："+q.opts.map((o,i)=>"ABCD"[i]+"，"+fix(o)).join("。");
+    speechSynthesis.cancel();
+    const u=new SpeechSynthesisUtterance(t);u.lang="zh-TW";u.rate=.85;speechSynthesis.speak(u);
+  }catch(e){}
+}
+$("readQ").onclick=speakQ;
+$("autoRead").checked=!!db.autoRead;
+$("autoRead").onchange=e=>{db.autoRead=e.target.checked;save();if(e.target.checked)speakQ()};
 // 英文題：判定後用瀏覽器內建語音唸出單字（靜音鍵關閉時才會唸）
 function speakEn(q){
   try{
@@ -1258,6 +1274,8 @@ function ask(mode){
     $("bq").textContent=(rev?"📕 ":"")+(q.chi?q.text:q.text+" = ?");
     $("bopts").classList.toggle("long",q.opts.some(o=>String(o).length>5));
     $("bopts").innerHTML=q.opts.map(o=>`<button data-v="${esc(String(o))}">${esc(String(o))}</button>`).join("");
+    curQ=q;const rd=["chi","sci","soc"].includes(mode);$("readRow").style.display=rd?"block":"none";
+    if(rd&&db.autoRead&&!db.mute)speakQ();
     $("flee").disabled=false;asking=true;setItems();tick();
     clearInterval(timer);
     const lock=()=>{clearInterval(timer);asking=false;setItems();$("flee").disabled=true;[...$("bopts").children].forEach(b=>b.disabled=true)};
@@ -1268,7 +1286,7 @@ function ask(mode){
       let cleared=false;
       if(ok&&rev){cc.wrong=cc.wrong.filter(w=>w!==rev);cc.gold+=3;cleared=true}
       else if(!ok&&!rev){cc.wrong=cc.wrong||[];if(!cc.wrong.some(w=>w.mode===mode&&w.text===q.text)){cc.wrong.push({mode,text:q.text,ans:q.ans,opts:q.opts,chi:!!q.chi,_at:askN});if(cc.wrong.length>30)cc.wrong.shift()}}
-      if(mode==="eng")speakEn(q);
+      if(mode==="eng")speakEn(q);else if(window.speechSynthesis)speechSynthesis.cancel();
       let sk=recordSkill(cc,mode,ok);
       if(ok){const qm=questProgress(cc,"correct",mode);if(qm)sk=(sk?sk+" ":"")+qm}
       save();updateBook();
