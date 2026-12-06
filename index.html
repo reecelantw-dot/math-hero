@@ -324,7 +324,7 @@
       <li>如果手機上已有同一位勇者，會問你要「覆蓋進度」或「另外新增」。匯入不會動到其他勇者。</li>
     </ul></details>
     <details><summary>💡 小提醒</summary><ul>
-      <li>右上角的 🔊 可以開關音效。</li>
+      <li>右上角的 🔊 可以開關音效。英文題答完後會唸出單字（用手機或平板內建的語音，🔇 靜音時不會唸）。</li>
       <li>手機直向和橫向都能玩，橫向會變成類似手遊的操作配置，操作比較順手。</li>
       <li>遊戲更新後，如果畫面沒變，請在手機瀏覽器強制重新整理（或關掉頁面再開）。</li>
       <li>題目都是自編的，內容建議由老師或家長檢查是否符合年級；發現有錯的，可以用自訂題庫補充自己的題目。</li>
@@ -1212,9 +1212,35 @@ function updateSkills(){
   const c=me();
   $("skillBox").innerHTML="<div style='color:#ffd84a;margin-bottom:2px'>📊 熟練度</div>"+MODES.map(m=>{const k=skOf(c,m);return`${MODENAME[m]}　${"★".repeat(k.lv)}<span style='color:#666'>${"☆".repeat(5-k.lv)}</span>`}).join("<br>");
 }
+// 錯題本裡的自訂題目：如果題庫後來改過答案，就跟著更新，避免用舊答案判錯
+function syncWrong(cc){
+  for(const w of cc.wrong||[]){
+    if(!CUSTOM_MODES.includes(w.mode))continue;
+    const it=((cc.custom||{})[w.mode]||[]).find(x=>x.length>3&&x[0]===w.text);
+    if(it&&(String(w.ans)!==it[1]||w.opts.length!==4)){w.ans=it[1];w.opts=[it[1],it[2],it[3],it[4]]}
+  }
+}
+// 英文題：判定後用瀏覽器內建語音唸出單字（靜音鍵關閉時才會唸）
+function speakEn(q){
+  try{
+    if(db.mute||!window.speechSynthesis)return;
+    const ans=String(q.ans),isW=x=>/^[A-Za-z][A-Za-z' -]*$/.test(x);
+    const parts=[];
+    for(let w of String(q.text).match(/[A-Za-z_][A-Za-z_' -]*/g)||[]){
+      w=w.trim();
+      if(w.includes("_")){if(ans.length===1&&isW(ans))w=w.replace("_",ans);else continue}
+      if(/[A-Za-z]{2,}/.test(w))parts.push(w);
+    }
+    if(isW(ans)&&ans.length>1)parts.push(ans);
+    const t=[...new Set(parts)].join(". ");if(!t)return;
+    speechSynthesis.cancel();
+    const u=new SpeechSynthesisUtterance(t);u.lang="en-US";u.rate=.8;speechSynthesis.speak(u);
+  }catch(e){}
+}
 let timer,tLeft,tMax=TIME,askN=0;
 function ask(mode){
   askN++;
+  syncWrong(me());
   return new Promise(res=>{
     const cc=me(),book=(cc.wrong||[]).filter(w=>w.mode===mode&&askN-(w._at??-99)>=5);   // 錯題至少隔 5 題才會回來
     let rev=null,q;
@@ -1235,6 +1261,7 @@ function ask(mode){
       let cleared=false;
       if(ok&&rev){cc.wrong=cc.wrong.filter(w=>w!==rev);cc.gold+=3;cleared=true}
       else if(!ok&&!rev){cc.wrong=cc.wrong||[];if(!cc.wrong.some(w=>w.mode===mode&&w.text===q.text)){cc.wrong.push({mode,text:q.text,ans:q.ans,opts:q.opts,chi:!!q.chi,_at:askN});if(cc.wrong.length>30)cc.wrong.shift()}}
+      if(mode==="eng")speakEn(q);
       let sk=recordSkill(cc,mode,ok);
       if(ok){const qm=questProgress(cc,"correct",mode);if(qm)sk=(sk?sk+" ":"")+qm}
       save();updateBook();
